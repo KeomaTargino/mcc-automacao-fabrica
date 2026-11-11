@@ -55,7 +55,7 @@ export const listarUsuarios = () =>
 
 /** Cria a conta e o perfil numa só operação. */
 export const criarUsuario = (dados: EntradaNovoUsuario) =>
-  pb.send('/backend/v1/pcp/usuarios', { method: 'POST', body: dados }) as Promise<{
+  pb.send('/backend/v1/pcp/usuarios/criar', { method: 'POST', body: dados }) as Promise<{
     ok: boolean
     usuario: string
     perfil: string
