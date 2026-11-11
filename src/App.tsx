@@ -33,6 +33,7 @@ import Exportacao from './pages/Exportacao'
 import LoopPerguntas from './pages/LoopPerguntas'
 import ParametrosAlerta from './pages/ParametrosAlerta'
 import Parametros from './pages/Parametros'
+import Usuarios from './pages/Usuarios'
 import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
 import ProtectedArea from './components/ProtectedArea'
@@ -244,6 +245,14 @@ const App = () => (
               element={
                 <ProtectedArea area="painel">
                   <EnvioOmie />
+                </ProtectedArea>
+              }
+            />
+            <Route
+              path="/usuarios"
+              element={
+                <ProtectedArea area="painel">
+                  <Usuarios />
                 </ProtectedArea>
               }
             />
