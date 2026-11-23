@@ -99,6 +99,15 @@ routerAdd(
           String(fr.modalidade) === String((payload.frete || {}).modalidade)
       }
     }
+    if (!confere && g.getString('estado') === 'gravado_e_conferido') {
+      // consulta falhou ou veio sem o pedido: não derruba uma gravação que já tinha sido conferida
+      return e.json(200, {
+        ok: true,
+        estado: g.getString('estado'),
+        inconclusivo: true,
+        motivo: 'a consulta não confirmou agora; a gravação conferida antes continua valendo',
+      })
+    }
     const novo = confere ? 'gravado_e_conferido' : 'resultado_incerto'
     g.set('estado', novo)
     $app.save(g)

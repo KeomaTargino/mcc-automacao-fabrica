@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { lerNumero } from '@/lib/pcp/formato'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -83,25 +84,29 @@ const LoopPerguntas = () => {
   if (!loading && !isAuthenticated) return <Navigate to="/login" replace />
 
   const rodar = (corpo: Record<string, unknown>, ok: string) =>
-    acaoLoop2(corpo)
-      .then(() => {
-        setMsg(ok)
-        carregar()
-      })
-      .catch((e: any) =>
-        setMsg(
-          e?.status === 403
-            ? mensagemDeErro(e)
-            : e?.response?.faltam
-              ? `Não dá para ligar: falta ${e.response.faltam.map((f: string) => textoSeguro(f, 'uma condição')).join(', ')}. O acompanhamento continua desligado.`
-              : textoSeguro(
-                  e?.response?.motivos?.join(' ') || e?.response?.motivo,
-                  'Não foi possível concluir agora.',
-                ),
-        ),
-      )
+    corpo.acao === 'config' &&
+    'baseline_pct' in corpo &&
+    ![base, alvo, janela].every((v) => v.trim() === '' || lerNumero(v) !== null)
+      ? Promise.resolve(setMsg('Confira os números: use só dígitos, com vírgula ou ponto.'))
+      : acaoLoop2(corpo)
+          .then(() => {
+            setMsg(ok)
+            carregar()
+          })
+          .catch((e: any) =>
+            setMsg(
+              e?.status === 403
+                ? mensagemDeErro(e)
+                : e?.response?.faltam
+                  ? `Não dá para ligar: falta ${e.response.faltam.map((f: string) => textoSeguro(f, 'uma condição')).join(', ')}. O acompanhamento continua desligado.`
+                  : textoSeguro(
+                      e?.response?.motivos?.join(' ') || e?.response?.motivo,
+                      'Não foi possível concluir agora.',
+                    ),
+            ),
+          )
 
-  const n = (v: string) => (v.trim() === '' ? null : Number(v))
+  const n = (v: string) => lerNumero(v)
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-4xl">

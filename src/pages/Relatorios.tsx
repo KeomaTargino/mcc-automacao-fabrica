@@ -12,7 +12,7 @@ import {
   type RelatorioQualquer,
   type RodapeRelatorio,
 } from '@/services/pcp-relatorios'
-import { dataEHora } from '@/lib/pcp/formato'
+import { dataEHora, hojeSP } from '@/lib/pcp/formato'
 
 const BLOCOS = [
   ['producao', 'Produção: planejado, produzido e conferido'],
@@ -187,7 +187,7 @@ const Pedidos = ({ d }: { d: RelatorioPedidos }) => (
 )
 
 const Relatorios = () => {
-  const hoje = new Date().toISOString().slice(0, 10)
+  const hoje = hojeSP()
   const [de, setDe] = useState(`${hoje.slice(0, 8)}01`)
   const [ate, setAte] = useState(hoje)
   const [produto, setProduto] = useState('')

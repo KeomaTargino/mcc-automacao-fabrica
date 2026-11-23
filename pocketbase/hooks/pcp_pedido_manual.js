@@ -69,7 +69,7 @@ routerAdd(
       )
       const lote = f.getString('lote_ativo')
       if (lote) {
-        for (const r of $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', '-id', 300, 0, {
+        for (const r of $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', '-id', 10000, 0, {
           l: lote,
         })) {
           try {

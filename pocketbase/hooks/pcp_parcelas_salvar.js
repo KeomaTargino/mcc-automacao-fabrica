@@ -31,6 +31,8 @@ routerAdd(
     const body = e.requestInfo().body || {}
     const pedido = String(body.pedido || '').trim()
     const parcelas = Array.isArray(body.parcelas) ? body.parcelas : []
+    // só apaga as parcelas que não vieram quando o pedido pede para substituir o cronograma inteiro
+    const substituir = body.substituir === true
     const motivos = []
     if (!pedido) motivos.push('pedido obrigatório')
     if (parcelas.length === 0) motivos.push('nenhuma parcela informada')
@@ -89,7 +91,7 @@ routerAdd(
       for (const p of parcelas) novos[Number(p.numero)] = p
       for (const a of antigas) {
         const n = Number(a.get('numero'))
-        if (!novos[n]) tx.delete(a)
+        if (substituir && !novos[n]) tx.delete(a)
       }
       for (const k of Object.keys(novos)) {
         const p = novos[k]

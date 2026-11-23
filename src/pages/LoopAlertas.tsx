@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { lerNumero } from '@/lib/pcp/formato'
 import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -46,7 +47,11 @@ const LoopAlertas = () => {
 
   const salvar = (ligar?: boolean) => {
     setMsg(null)
-    const n = (v: string) => (v.trim() === '' ? null : Number(v))
+    if ([base, alvo, janela].some((v) => v.trim() !== '' && lerNumero(v) === null)) {
+      setMsg('Confira os números: use só dígitos, com vírgula ou ponto.')
+      return
+    }
+    const n = (v: string) => lerNumero(v)
     configurarLoop({
       baseline_pct: n(base),
       alvo_pct: n(alvo),

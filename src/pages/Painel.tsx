@@ -238,9 +238,10 @@ const Painel = () => {
                 {estoque.resumo_por_unidade &&
                   Object.keys(estoque.resumo_por_unidade).length > 0 && (
                     <p className="text-sm mb-2">
-                      Resumo por unidade (nunca soma unidades distintas):{' '}
+                      Linhas de estoque por unidade (não é quantidade; nunca soma unidades
+                      distintas):{' '}
                       {Object.entries(estoque.resumo_por_unidade)
-                        .map(([u, n]) => `${n} ${u}`)
+                        .map(([u, n]) => `${n} linha(s) em ${u}`)
                         .join(' · ')}
                     </p>
                   )}

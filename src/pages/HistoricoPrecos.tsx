@@ -66,7 +66,10 @@ const HistoricoPrecos = () => {
     carregar({})
   }, [carregar])
 
-  const buscar = () => carregar({ item: item.trim(), de, ate })
+  const buscar = () => {
+    setPagina(1)
+    carregar({ item: item.trim(), de, ate })
+  }
 
   const classificar = async (chave: string, classificacao: string) => {
     setAviso(null)

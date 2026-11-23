@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hojeSP, lerNumero } from '@/lib/pcp/formato'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Link } from 'react-router-dom'
@@ -15,7 +16,7 @@ const ESTADO: Record<string, string> = {
 
 const PedidosManuais = () => {
   const [cliente, setCliente] = useState('')
-  const [data, setData] = useState(new Date().toISOString().slice(0, 10))
+  const [data, setData] = useState(hojeSP())
   const [item, setItem] = useState('')
   const [qtd, setQtd] = useState('')
   const [motivo, setMotivo] = useState('')
@@ -29,7 +30,7 @@ const PedidosManuais = () => {
     criarPedidoManual({
       cliente_omie: cliente,
       data,
-      itens: [{ item, quantidade: Number(qtd) }],
+      itens: [{ item, quantidade: lerNumero(qtd) ?? 0 }],
       motivo,
       referencia: ref,
     })

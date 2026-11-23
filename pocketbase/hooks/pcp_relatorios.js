@@ -38,7 +38,7 @@ routerAdd(
       return e.forbiddenError('sem_permissao')
     }
     const iso = /^\d{4}-\d{2}-\d{2}$/
-    const hoje = new Date().toISOString().slice(0, 10)
+    const hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10) // hoje em São Paulo (UTC-3)
     const de = iso.test(String(q.get('de') || '')) ? String(q.get('de')) : hoje.slice(0, 8) + '01'
     const ate = iso.test(String(q.get('ate') || '')) ? String(q.get('ate')) : hoje
     if (de > ate)

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { lerNumero } from '@/lib/pcp/formato'
 import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -156,12 +157,12 @@ const HistoricoVendas = () => {
                   />
                   <Button
                     size="sm"
-                    disabled={!(Number(qtd) > 0)}
+                    disabled={!((lerNumero(qtd) ?? 0) > 0)}
                     onClick={() =>
                       levarAntecipacaoParaRequisicao({
                         produto: d.produto,
                         periodo: d.periodo_atual,
-                        quantidade_estoque: Number(qtd),
+                        quantidade_estoque: lerNumero(qtd) ?? 0,
                         data_necessaria: d.antecipacao.data_sugerida_de_compra ?? dataNec,
                       })
                         .then((r) =>

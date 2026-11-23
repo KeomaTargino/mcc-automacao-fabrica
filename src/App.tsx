@@ -109,9 +109,30 @@ const App = () => (
                 </ProtectedArea>
               }
             />
-            <Route path="/assistente" element={<Assistente />} />
-            <Route path="/exportacao" element={<Exportacao />} />
-            <Route path="/assistente/loop" element={<LoopPerguntas />} />
+            <Route
+              path="/assistente"
+              element={
+                <ProtectedArea area="painel">
+                  <Assistente />
+                </ProtectedArea>
+              }
+            />
+            <Route
+              path="/exportacao"
+              element={
+                <ProtectedArea area="painel">
+                  <Exportacao />
+                </ProtectedArea>
+              }
+            />
+            <Route
+              path="/assistente/loop"
+              element={
+                <ProtectedArea area="painel">
+                  <LoopPerguntas />
+                </ProtectedArea>
+              }
+            />
             <Route
               path="/relatorios"
               element={

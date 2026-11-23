@@ -12,7 +12,7 @@ import {
   resumoParaCsv,
   type ResumoExportacao,
 } from '@/services/pcp-exportacao'
-import { dataEHora } from '@/lib/pcp/formato'
+import { dataEHora, hojeSP } from '@/lib/pcp/formato'
 
 // Nome da coleção como a pessoa lê: sem o prefixo do sistema e sem sublinhado.
 const nomeColecao = (c: string) => String(c).replace(/^pcp_/, '').replace(/_/g, ' ')
@@ -76,7 +76,7 @@ const Exportacao = () => {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `dados-american-goodies-${agora.toISOString().slice(0, 10)}.zip`
+      a.download = `dados-american-goodies-${hojeSP()}.zip`
       a.click()
       URL.revokeObjectURL(url)
       setResumo(final)

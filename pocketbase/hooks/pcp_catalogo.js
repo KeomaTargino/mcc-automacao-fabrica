@@ -143,6 +143,17 @@ routerAdd(
       })
     } catch (_) {}
     if (!rec) {
+      // o sync e a consulta dirigida gravam a chave pelo CÓDIGO do produto; a tela manda o id numérico.
+      // Procura pelo produto_id dentro do conteúdo do mesmo lote (só quando a busca pela chave não achou).
+      try {
+        rec = $app.findFirstRecordByFilter(
+          'pcp_dados',
+          "lote = {:l} && chave_origem ~ 'omie:produtos:app1:' && conteudo ~ {:c}",
+          { l: loteAtivo, c: '"produto_id":"' + produtoId + '"' },
+        )
+      } catch (_) {}
+    }
+    if (!rec) {
       return e.json(200, { disponivel: false, motivo: 'produto_nao_encontrado' })
     }
     let it = {}

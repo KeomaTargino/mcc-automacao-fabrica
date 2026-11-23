@@ -131,12 +131,15 @@ routerAdd(
       m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s)
       return m ? m[3] + '-' + m[2] + '-' + m[1] : null
     }
-    const hojeMs = new Date(agora.toISOString().slice(0, 10)).getTime()
+    // hoje em São Paulo (UTC-3), não em UTC
+    const hojeMs = new Date(
+      new Date(agora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10),
+    ).getTime()
 
     // RN-03a: compra aprovada sem pedido além do prazo
     for (const req of $app.findRecordsByFilter(
       'pcp_requisicoes',
-      "estado = 'aprovada'",
+      "estado = 'aprovada' && demonstracao = false",
       'created',
       2000,
       0,
@@ -247,7 +250,7 @@ routerAdd(
     // RN-04: preço acima da tolerância sobre o último preço
     for (const c of $app.findRecordsByFilter(
       'pcp_cotacoes',
-      'escolhida = true',
+      'escolhida = true && demonstracao = false',
       'created',
       5000,
       0,
@@ -292,7 +295,13 @@ routerAdd(
 
     // RN-05: pedido manual parado (não liberado) além do tempo máximo
     const tempoMax = geral('tempoMaxParadoHoras')
-    for (const m of $app.findRecordsByFilter('pcp_pedidos_manuais', '', 'created', 2000, 0)) {
+    for (const m of $app.findRecordsByFilter(
+      'pcp_pedidos_manuais',
+      'demonstracao = false',
+      'created',
+      2000,
+      0,
+    )) {
       const id = m.getString('pedido_id')
       let liberado = false
       try {
@@ -331,7 +340,7 @@ routerAdd(
 
     // RN-02: produção atrasada — ordem da programação publicada (a última que não é de demonstração),
     // sem nenhum apontamento, depois do dia programado. Registro de demonstração fica fora.
-    const hojeIso = agora.toISOString().slice(0, 10)
+    const hojeIso = new Date(agora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10)
     const PADRAO_DEMO = /DEMO|^COOKIE-1$|^INS-\d+$/i
     const progAtual = $app.findRecordsByFilter(
       'pcp_programacoes',

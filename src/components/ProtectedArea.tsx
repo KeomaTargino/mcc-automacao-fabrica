@@ -62,7 +62,7 @@ export default function ProtectedArea({ area, children }: { area: string; childr
     return <Navigate to="/trocar-senha" replace />
   }
 
-  if (authLoading || !isAuthenticated) {
+  if (authLoading || !isAuthenticated || estado === 'carregando') {
     if (!authLoading && !isAuthenticated) return <Navigate to="/login" replace />
     return (
       <div className="container mx-auto py-8 px-4">

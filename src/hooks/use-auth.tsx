@@ -31,7 +31,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (pb.authStore.isValid) {
       pb.collection('users')
         .authRefresh()
-        .catch(() => pb.authStore.clear())
+        .catch((e: any) => {
+          // só sai quando o servidor recusa a sessão; falha de rede ou erro 5xx não derruba o login
+          if ([401, 403, 404].includes(e?.status)) pb.authStore.clear()
+        })
         .finally(() => setLoading(false))
     } else {
       if (pb.authStore.record) pb.authStore.clear()

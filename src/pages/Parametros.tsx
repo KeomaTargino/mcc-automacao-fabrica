@@ -114,6 +114,15 @@ const Parametros = () => {
       })
       .catch((err: any) => {
         setMensagem(mensagemDeErro(err))
+        if (err?.status === 409) {
+          // traz a versão vigente para a próxima tentativa não repetir o conflito
+          obterParametros()
+            .then((r) => {
+              setAprovacao(r.aprovacao)
+              setOrigem(r.origem)
+            })
+            .catch(() => {})
+        }
       })
   }
 

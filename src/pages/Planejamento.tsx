@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { dataEHora, hojeSP } from '@/lib/pcp/formato'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -33,7 +34,7 @@ import { toast } from 'sonner'
 // Planejamento: a programação fica no servidor (SPEC-4-001). Os parâmetros e o calendário vêm da versão
 // aprovada em /parametros; sem eles, "Publicar" fica desabilitado. A tela relê o estado a cada 30 segundos
 // e quando volta a ter foco. A conta de capacidade continua em src/lib/pcp/planejamento.ts.
-const hojeIso = () => new Date().toISOString().slice(0, 10)
+const hojeIso = () => hojeSP()
 
 const Planejamento = () => {
   const [parametros, setParametros] = useState<ParametrosAprovados | null>(null)
@@ -313,9 +314,8 @@ const Planejamento = () => {
           </CardHeader>
           <CardContent className="text-sm space-y-2">
             <p className="text-xs text-muted-foreground">
-              Publicada por {publicada.publicada_por} em{' '}
-              {publicada.publicada_em?.slice(0, 16).replace('T', ' ')}. A tela relê o servidor a
-              cada 30 segundos.
+              Publicada por {publicada.publicada_por} em {dataEHora(publicada.publicada_em)}. A tela
+              relê o servidor a cada 30 segundos.
             </p>
             <Table className="w-full">
               <TableHeader>

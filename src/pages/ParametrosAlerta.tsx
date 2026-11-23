@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { lerNumero } from '@/lib/pcp/formato'
 import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -58,15 +59,30 @@ const ParametrosAlerta = () => {
         if (k !== i) return x
         const novo: any = { ...x }
         if (v === '') delete novo[c]
-        else novo[c] = Number(v)
+        else novo[c] = v
         return novo
       }),
     )
 
   const aprovar = () => {
     setMsg(null)
+    const convertidos: ParametroAlerta[] = []
+    for (const it of itens) {
+      const o: any = { ...it }
+      for (const c of CAMPOS) {
+        if (typeof o[c.campo] === 'string') {
+          const n = lerNumero(o[c.campo])
+          if (n === null) {
+            setMsg(`Confira o número de "${c.rotulo}": use só dígitos, com vírgula ou ponto.`)
+            return
+          }
+          o[c.campo] = n
+        }
+      }
+      convertidos.push(o)
+    }
     aprovarParametrosAlerta({
-      itens,
+      itens: convertidos,
       gravidade: grav,
       versao_esperada: dados?.vigente?.versao ?? 0,
     })
@@ -78,13 +94,14 @@ const ParametrosAlerta = () => {
         )
         carregar()
       })
-      .catch((e: any) =>
+      .catch((e: any) => {
+        if (e?.status === 409) carregar()
         setMsg(
           e?.status === 403 || e?.status === 409
             ? mensagemDeErro(e)
             : textoSeguro(e?.response?.motivos?.join(' '), 'Não foi possível aprovar agora.'),
-        ),
-      )
+        )
+      })
     // recarrega em caso de conflito para trazer a versão nova
   }
 

@@ -86,6 +86,16 @@ routerAdd(
       } catch (_) {}
       if (!original || original.getString('op_id') !== opId)
         return e.json(422, { erro: 'original_inexistente' })
+      // um evento só pode ser retificado uma vez: outra retificação do mesmo original somaria duas vezes
+      let jaRetificado = null
+      try {
+        jaRetificado = $app.findFirstRecordByFilter(
+          'pcp_apontamentos',
+          'retifica = {:i} && evento_id != {:e}',
+          { i: retifica, e: eventoId },
+        )
+      } catch (_) {}
+      if (jaRetificado) return e.json(409, { erro: 'ja_retificado' })
       if (!motivo) return e.json(422, { erro: 'motivo_obrigatorio' })
       if (pontos.indexOf(original.getString('ponto')) === -1)
         return e.forbiddenError('sem_permissao')

@@ -331,7 +331,8 @@ const Recebimentos = () => {
                           },
                         ],
                       }),
-                    () => 'Parcela registrada (substitui as parcelas anteriores do pedido).',
+                    () =>
+                      'Parcela registrada. As outras parcelas do pedido continuam como estavam.',
                   )
                 }
               >

@@ -40,7 +40,7 @@ routerAdd(
     const motivo = String(b.motivo || '').trim()
     const quantidadeFinal =
       b.quantidade_final === null || b.quantidade_final === '' ? NaN : Number(b.quantidade_final)
-    const hoje = new Date().toISOString().slice(0, 10)
+    const hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10) // hoje em São Paulo (UTC-3)
     const dataConclusao = String(b.data_conclusao || hoje)
     if (!aprovacaoId || !opId) return e.json(422, { erro: 'aprovacao_e_ordem_obrigatorias' })
 
@@ -55,8 +55,14 @@ routerAdd(
       )
     } catch (_) {}
     if (repetida) {
-      if (repetida.getString('op_id') === opId)
+      if (repetida.getString('op_id') === opId) {
+        const igual =
+          Number(repetida.get('quantidade_final')) === quantidadeFinal &&
+          repetida.getString('motivo') === motivo &&
+          (!b.data_conclusao || repetida.getString('data_conclusao') === dataConclusao)
+        if (!igual) return e.json(409, { erro: 'aprovacao_repetida_com_conteudo_diferente' })
         return e.json(200, { ok: true, estado: 'replay', aprovacao_id: aprovacaoId })
+      }
       return e.json(409, { erro: 'aprovacao_de_outra_ordem' })
     }
 

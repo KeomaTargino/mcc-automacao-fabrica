@@ -116,13 +116,15 @@ routerAdd(
       v === null || v === undefined || v === '' || !isFinite(Number(v)) ? null : Number(v)
     const dataIso = (v) => {
       const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || ''))
-      return m ? m[3] + '-' + m[2] + '-' + m[1] : new Date().toISOString().slice(0, 10)
+      return m
+        ? m[3] + '-' + m[2] + '-' + m[1]
+        : new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10)
     }
 
     // Entradas normalizadas: pedidos do Omie e pedidos manuais.
     const entradas = []
     if (omie.id) {
-      const regs = $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', '-id', 300, 0, {
+      const regs = $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', '-id', 10000, 0, {
         l: omie.id,
       })
       for (const r of regs) {

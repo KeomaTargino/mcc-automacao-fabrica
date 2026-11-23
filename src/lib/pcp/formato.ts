@@ -1,5 +1,18 @@
 // SPEC-4-005 — formato brasileiro num módulo só. Valor sem informação mostra "—", nunca 0.
 export const SEM_VALOR = '—'
+
+/** Lê número digitado no formato brasileiro ("12,5" ou "1.234,5") ou com ponto ("12.5"). Vazio ou inválido: null. */
+export const lerNumero = (v: unknown): number | null => {
+  const t = String(v ?? '').trim()
+  if (t === '') return null
+  const limpo = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t
+  const n = Number(limpo)
+  return Number.isFinite(n) ? n : null
+}
+
+/** Data de hoje (AAAA-MM-DD) no horário de São Paulo, não em UTC. */
+export const hojeSP = (): string =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 export const DICA_SEM_VALOR = 'sem informação'
 
 const vazio = (v: unknown): boolean =>

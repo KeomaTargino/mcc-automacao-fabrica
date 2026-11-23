@@ -112,7 +112,7 @@ routerAdd(
       const col = tx.findCollectionByNameOrId('pcp_parametros')
       const rec = new Record(col)
       rec.set('versao', versao)
-      rec.set('aprovador', perfil.getString('usuario'))
+      rec.set('aprovador', auth.getString('email') || perfil.getString('usuario'))
       rec.set('aprovado_em', new Date().toISOString())
       rec.set('hash_parametros', hash)
       rec.set('parametros', JSON.stringify(p))

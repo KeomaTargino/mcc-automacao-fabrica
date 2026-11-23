@@ -49,6 +49,7 @@ routerAdd(
     } catch (_) {
       itens = []
     }
+    if (itens.length === 0) return e.json(422, { erro: 'requisicao_sem_itens' })
     const cots = $app.findRecordsByFilter(
       'pcp_cotacoes',
       'requisicao = {:r} && escolhida = true',
