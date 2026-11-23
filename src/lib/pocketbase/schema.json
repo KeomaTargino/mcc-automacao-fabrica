@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-11T20:02:33.659Z",
+  "generatedAt": "2026-11-23T19:51:15.938Z",
   "collections": [
     {
       "name": "Users",
@@ -7,7 +7,7 @@
       "apiRules": {
         "list": "id = @request.auth.id",
         "view": "id = @request.auth.id",
-        "create": "",
+        "create": null,
         "update": "id = @request.auth.id && @request.body.primeira_senha_trocada:changed = false",
         "delete": "id = @request.auth.id"
       },
@@ -476,11 +476,11 @@
       "name": "pcp_parametros",
       "type": "base",
       "apiRules": {
-        "list": "",
-        "view": "",
-        "create": "",
-        "update": "",
-        "delete": ""
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
       },
       "fields": [
         {
@@ -4226,6 +4226,55 @@
       "indexes": [
         "CREATE UNIQUE INDEX idx_pcp_aprovacoes_consolidacao_id ON pcp_aprovacoes_consolidacao (aprovacao_id)",
         "CREATE INDEX idx_pcp_aprovacoes_consolidacao_op ON pcp_aprovacoes_consolidacao (op_id)"
+      ]
+    },
+    {
+      "name": "pcp_usuarios_historico",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "ator",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "alvo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "acao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "detalhe",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX `idx_pcp_usuarios_historico_alvo` ON `pcp_usuarios_historico` (alvo)"
       ]
     }
   ]

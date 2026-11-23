@@ -239,8 +239,7 @@ routerAdd(
         }
       }
       const pausa = (ms) => {
-        const fim = Date.now() + ms
-        while (Date.now() < fim) {}
+        sleep(ms)
       }
 
       let cursor = Number(exec.get('pagina') || 0)
