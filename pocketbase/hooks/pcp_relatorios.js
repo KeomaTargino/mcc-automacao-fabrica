@@ -235,9 +235,19 @@ routerAdd(
           0,
           { r: req.id },
         )
+        // O recebimento é registrado pelo número do pedido no Omie quando a requisição está ligada a um.
+        let pedidoRef = req.id
+        try {
+          const vinc = $app.findFirstRecordByFilter(
+            'pcp_pedidos_compra_vinculo',
+            "requisicao = {:r} && estado = 'ligado'",
+            { r: req.id },
+          )
+          pedidoRef = vinc.getString('numero_omie') || req.id
+        } catch (_) {}
         for (const it of itens) {
           if (produto && norm(it.item) !== produto) continue
-          const k = req.id + '|' + norm(it.item)
+          const k = pedidoRef + '|' + norm(it.item)
           const c = cots.find((x) => norm(x.getString('item')) === norm(it.item))
           const preco =
             c && Number(c.get('preco_estoque')) > 0 ? Number(c.get('preco_estoque')) : null

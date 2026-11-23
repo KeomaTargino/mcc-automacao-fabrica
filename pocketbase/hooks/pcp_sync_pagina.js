@@ -153,7 +153,70 @@ routerAdd(
                     origem_pedido: String(cab.origem_pedido || ''),
                     etapa: String(cab.etapa || ''),
                     data_previsao: String(cab.data_previsao || ''),
+                    codigo_cliente:
+                      cab.codigo_cliente !== undefined && cab.codigo_cliente !== null
+                        ? String(cab.codigo_cliente)
+                        : '',
                   },
+                  // Compacto: só o que a fila de preparação, a duplicata e os volumes usam. O pedido completo do
+                  // Omie traz árvores de impostos por item e pesaria dezenas de KB por pedido.
+                  det: (Array.isArray(p && p.det) ? p.det : []).map((d) => {
+                    const pr = (d && d.produto) || {}
+                    const vazioNulo = (v) => (v === undefined || v === null || v === '' ? null : v)
+                    return {
+                      produto: {
+                        codigo: String(pr.codigo || ''),
+                        codigo_produto:
+                          pr.codigo_produto !== undefined && pr.codigo_produto !== null
+                            ? String(pr.codigo_produto)
+                            : '',
+                        quantidade: vazioNulo(pr.quantidade),
+                        unidade: String(pr.unidade || ''),
+                        valor_unitario: vazioNulo(pr.valor_unitario),
+                        valor_total: vazioNulo(pr.valor_total),
+                      },
+                      ide: {
+                        codigo_item_integracao: String(
+                          ((d && d.ide) || {}).codigo_item_integracao || '',
+                        ),
+                      },
+                    }
+                  }),
+                  total_pedido: {
+                    valor_total_pedido: (function () {
+                      const v = ((p && p.total_pedido) || {}).valor_total_pedido
+                      return v === undefined || v === '' ? null : v
+                    })(),
+                  },
+                  informacoes_adicionais: {
+                    numero_pedido_cliente: String(
+                      ((p && p.informacoes_adicionais) || {}).numero_pedido_cliente || '',
+                    ),
+                  },
+                  infoCadastro: (function () {
+                    const ic = (p && p.infoCadastro) || {}
+                    return {
+                      dInc: String(ic.dInc || ''),
+                      dFat: String(ic.dFat || ''),
+                      faturado: String(ic.faturado || ''),
+                      cancelado: String(ic.cancelado || ''),
+                      denegado: String(ic.denegado || ''),
+                      devolvido: String(ic.devolvido || ''),
+                      devolvido_parcial: String(ic.devolvido_parcial || ''),
+                      autorizado: String(ic.autorizado || ''),
+                    }
+                  })(),
+                  frete: (function () {
+                    const fr = (p && p.frete) || {}
+                    const vazioNulo = (v) => (v === undefined || v === null || v === '' ? null : v)
+                    return {
+                      modalidade: String(fr.modalidade || ''),
+                      quantidade_volumes: vazioNulo(fr.quantidade_volumes),
+                      peso_bruto: vazioNulo(fr.peso_bruto),
+                      peso_liquido: vazioNulo(fr.peso_liquido),
+                      especie_volumes: String(fr.especie_volumes || ''),
+                    }
+                  })(),
                 }
               })
               const totPaginas = Number((j && j.total_de_paginas) || 0)

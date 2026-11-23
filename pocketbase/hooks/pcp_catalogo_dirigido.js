@@ -44,6 +44,8 @@ routerAdd(
           }),
           timeout: 15,
         })
+        if (res.statusCode === 425 || res.statusCode === 401 || res.statusCode === 403)
+          return { erro: String(res.statusCode) }
         if (res.statusCode < 200 || res.statusCode >= 300) return null
         const j = res.json
         if (!j || !j.descricao) return null
@@ -70,9 +72,33 @@ routerAdd(
     } catch (_) {}
     if (!lote) return e.badRequestError('lote_ativo_ausente')
 
+    // respeita a guarda do bloqueio (12 h) que a sincronização grava na fonte
+    if (fonte.getString('estado_tecnico') === 'bloqueado_omie') {
+      const ult = Date.parse(fonte.getString('ultima_tentativa'))
+      if (ult && Date.now() < ult + 12 * 60 * 60 * 1000) {
+        return e.json(200, {
+          ok: false,
+          parou: 'aguardando_guarda',
+          proxima_tentativa: new Date(ult + 12 * 60 * 60 * 1000).toISOString(),
+        })
+      }
+    }
+
     const resultados = []
     for (const codigo of codigos) {
       const j = consultar(codigo)
+      if (j && j.erro) {
+        // acesso recusado ou bloqueio: para aqui, senão cada consulta rejeitada prolonga o bloqueio do Omie
+        resultados.push({
+          codigo: codigo,
+          estado: 'erro_acesso',
+          pendencia:
+            'O Omie recusou ou bloqueou a consulta (HTTP ' +
+            j.erro +
+            '); parei para não prolongar o bloqueio.',
+        })
+        break
+      }
       if (!j) {
         resultados.push({
           codigo: codigo,
@@ -88,7 +114,13 @@ routerAdd(
         codigo: codigo,
         descricao: String(j.descricao || ''),
         unidade: unidade,
-        ativo: !inativo,
+        // mesmo formato do catálogo lido pela sincronização (ativo S/N, produto_id e família)
+        produto_id:
+          j.codigo_produto !== undefined && j.codigo_produto !== null
+            ? String(j.codigo_produto)
+            : '',
+        ativo: inativo ? 'N' : 'S',
+        familia: String(j.descricao_familia || j.codigo_familia || ''),
         origem: 'consulta_dirigida',
       }
       const chave = 'omie:produtos:app1:' + codigo
