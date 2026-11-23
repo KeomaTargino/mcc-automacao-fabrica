@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import ComoFunciona from '@/components/ComoFunciona'
+import Aviso from '@/components/Aviso'
 import { semInformacao, textoSeguro } from '@/lib/pcp/textos'
 import {
   calcularSugestaoProducao,
