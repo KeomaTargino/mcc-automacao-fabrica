@@ -32,7 +32,21 @@ routerAdd(
       })
     } catch (_) {}
     const registros = $app.findRecordsByFilter('pcp_transacoes_omie', '', '-created', 50, 0)
+    // produto e unidade de cada ordem vêm da programação publicada (o payload de conclusão não os traz)
+    const opsIdx = {}
+    try {
+      for (const pg of $app.findRecordsByFilter('pcp_programacoes', '', '-versao', 200, 0)) {
+        let ops = []
+        try {
+          ops = JSON.parse(pg.getString('ops') || '[]') || []
+        } catch (_) {}
+        for (const o of ops) if (o && o.op_id && !opsIdx[o.op_id]) opsIdx[o.op_id] = o
+      }
+    } catch (_) {}
     const itens = registros.map((t) => {
+      const opProg = opsIdx[t.getString('op_id')] || null
+      const produtoTxt = opProg && opProg.produto ? String(opProg.produto) : 'produto não informado'
+      const unidadeTxt = opProg && opProg.unidade ? String(opProg.unidade) : 'unidade desconhecida'
       let p = {}
       try {
         p = JSON.parse(t.getString('payload') || '{}') || {}
@@ -55,15 +69,17 @@ routerAdd(
         op_id: t.getString('op_id'),
         estado: t.getString('estado'),
         ordem: String(p.cCodIntOP || p.nCodOP || ''),
-        produto: 'produto não informado',
+        produto: produtoTxt,
         quantidade: q,
-        unidade: 'unidade desconhecida',
+        unidade: unidadeTxt,
         data: String(p.dDtConclusao || ''),
         local: 'local não informado',
         efeito_no_estoque:
           'Esperado: o próprio Omie dá entrada de ' +
           q +
-          ' (unidade desconhecida) no estoque ao concluir a ordem. O sistema não envia baixa adicional. O efeito exato é conferido na primeira gravação.',
+          ' (' +
+          unidadeTxt +
+          ') no estoque ao concluir a ordem. O sistema não envia baixa adicional. O efeito exato é conferido na primeira gravação.',
         hash: hash,
         autorizada_por: t.getString('autorizada_por') || null,
         autorizada_em: t.getString('autorizada_em') || null,

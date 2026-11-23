@@ -40,7 +40,10 @@ routerAdd(
     } catch (_) {}
     if (!t) return e.json(404, { erro: 'transacao_inexistente' })
     const estado = t.getString('estado')
-    if (estado !== 'confirmada' && estado !== 'resultado_incerto') {
+    // Envio que ficou em "enviando" e cujo prazo (lease) já venceu: o processo caiu no meio. Em vez de travar
+    // a ordem para sempre, permite conferir no Omie e a trata como resultado incerto.
+    const leaseVencido = estado === 'enviando' && Date.parse(t.getString('lease_ate')) < Date.now()
+    if (estado !== 'confirmada' && estado !== 'resultado_incerto' && !leaseVencido) {
       return e.json(409, { erro: 'nada_a_conferir', motivo: 'transação em estado ' + estado })
     }
     const appKey = $secrets.get('OMIE_APP_KEY')
@@ -138,9 +141,11 @@ routerAdd(
       nova_gravacao_autorizada: false,
     }
     t.set('resultado', JSON.stringify(anterior))
-    if (estado === 'resultado_incerto' && resultado === 'conferido_sem_estoque') {
+    if ((estado === 'resultado_incerto' || leaseVencido) && resultado === 'conferido_sem_estoque') {
       t.set('estado', 'confirmada')
       t.set('pendencias', JSON.stringify([]))
+    } else if (leaseVencido) {
+      t.set('estado', 'resultado_incerto')
     }
     if (resultado === 'divergente') {
       t.set(
