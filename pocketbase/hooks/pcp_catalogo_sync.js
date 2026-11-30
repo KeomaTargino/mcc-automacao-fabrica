@@ -216,6 +216,13 @@ routerAdd(
             timeout: 15,
           })
           const falha = String((res.json && res.json.faultstring) || '').toLowerCase()
+          // Texto do Omie para mostrar na tela quando a leitura parar, sem a chave nem o segredo.
+          const texto = String((res.json && res.json.faultstring) || '')
+            .split(appKey)
+            .join('***')
+            .split(appSecret)
+            .join('***')
+            .slice(0, 200)
           if (res.statusCode === 425) return { tipo: 'bloqueado', motivo: 'http_425' }
           if (falha.indexOf('consumo redundante') >= 0) {
             return { tipo: 'bloqueado', motivo: 'consumo_redundante' }
@@ -230,10 +237,10 @@ routerAdd(
           }
           if (res.statusCode === 404) return { tipo: 'nao_encontrado' }
           if (res.statusCode >= 500 || res.statusCode === 0) {
-            return { tipo: 'erro', detalhe: 'http_' + res.statusCode }
+            return { tipo: 'erro', detalhe: 'http_' + res.statusCode, texto: texto }
           }
           // 401, 403 e outros 4xx: acesso recusado. É erro, nunca "não encontrado".
-          return { tipo: 'erro_acesso', detalhe: 'http_' + res.statusCode }
+          return { tipo: 'erro_acesso', detalhe: 'http_' + res.statusCode, texto: texto }
         } catch (_) {
           return { tipo: 'erro', detalhe: 'sem_resposta' }
         }
@@ -248,6 +255,7 @@ routerAdd(
       let naoEncontrados = 0
       let parou = 'fim_do_sublote'
       let proxima = ''
+      let falhaNaLeitura = null
       while (cursor < codigos.length && consultados < tamanho) {
         const codigo = codigos[cursor]
         if (consultados > 0) pausa(350) // ≈2,8 consultas por segundo, abaixo do limite de 3
@@ -276,6 +284,7 @@ routerAdd(
           $app.save(exec)
           parou = r.tipo === 'erro_acesso' ? 'erro_acesso' : 'erro_transitorio'
           proxima = repetir
+          falhaNaLeitura = { codigo: codigo, motivo: r.detalhe, texto: r.texto || '' }
           break
         }
         if (r.tipo === 'ok') {
@@ -372,6 +381,7 @@ routerAdd(
         total: codigos.length,
         proxima_tentativa: proxima || null,
         lote_ativado: ativado,
+        falha: falhaNaLeitura,
       })
     } finally {
       soltarTrava()

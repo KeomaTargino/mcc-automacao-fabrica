@@ -21,6 +21,7 @@ interface RespostaLeitura {
   total?: number
   proxima_tentativa?: string | null
   lote_ativado?: boolean
+  falha?: { codigo: string; motivo: string; texto: string } | null
 }
 
 type Resultado = { nivel: 'info' | 'atencao' | 'bloqueio'; texto: string }
@@ -79,9 +80,12 @@ const LeituraCatalogo = () => {
         })
       } else {
         setTravado(true)
+        const onde = r.falha
+          ? ` Produto ${r.falha.codigo}. Resposta: ${r.falha.motivo} ${r.falha.texto}`
+          : ''
         setResultado({
           nivel: 'atencao',
-          texto: `${hora}: a leitura parou por uma falha do Omie (${andamento}). Não repita agora; avise. Próxima tentativa: ${quando}.`,
+          texto: `${hora}: a leitura parou por uma falha do Omie (${andamento}). Não repita agora; avise. Próxima tentativa: ${quando}.${onde}`,
         })
       }
     } catch (e: any) {
