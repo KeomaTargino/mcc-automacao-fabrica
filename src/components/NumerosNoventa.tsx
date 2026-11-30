@@ -1,0 +1,191 @@
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import Aviso from '@/components/Aviso'
+import pb from '@/lib/pocketbase/client'
+import { mensagemDeErro, textoSeguro } from '@/lib/pcp/textos'
+import { dataEHora } from '@/lib/pcp/formato'
+
+// Números reais por produto dos 90 dias (SPEC-3-001). Só mostra o que foi lido do Omie; a
+// sugestão fica pendente até o PCP enviar os parâmetros (CL-PEND-001).
+interface Qtd {
+  unidade: string
+  quantidade: number
+}
+interface ProdutoNumeros {
+  produto_id: string
+  codigo: string | null
+  descricao: string | null
+  unidade: string | null
+  vendido: Qtd[]
+  media_dia: Qtd[]
+  produzido: number | null
+  em_aberto: number | null
+  ordens_abertas: number
+  a_chegar: Qtd[]
+}
+interface Numeros {
+  leituras: {
+    vendas: {
+      lido_em: string
+      pedidos: number
+      itens_somados: number
+      itens_nao_somados: number
+    } | null
+    producao: {
+      lido_em: string
+      concluidas: number
+      abertas: number
+      nao_somadas: number
+      previsao_aberta_mais_antiga: string | null
+    } | null
+    compras: {
+      lido_em: string
+      precisa_reler: boolean
+      pedidos: number | null
+      itens_a_chegar: number | null
+      itens_nao_somados: number | null
+    } | null
+  }
+  produtos: ProdutoNumeros[]
+}
+
+const MOSTRAR = 30
+
+const numero = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 })
+const quantidades = (lista: Qtd[]) =>
+  lista.length === 0
+    ? 'nada na leitura'
+    : lista.map((v) => `${numero(v.quantidade)} ${v.unidade}`).join(' + ')
+const dia = (iso: string) => iso.split('-').reverse().join('/')
+
+const NumerosNoventa = () => {
+  const [dados, setDados] = useState<Numeros | null>(null)
+  const [erro, setErro] = useState('')
+  const [busca, setBusca] = useState('')
+  const [carregando, setCarregando] = useState(true)
+
+  const carregar = async () => {
+    setCarregando(true)
+    setErro('')
+    try {
+      setDados((await pb.send('/backend/v1/pcp/numeros90', { method: 'GET' })) as Numeros)
+    } catch (e: any) {
+      setErro(textoSeguro(mensagemDeErro(e), 'Não foi possível carregar os números agora.'))
+    } finally {
+      setCarregando(false)
+    }
+  }
+
+  useEffect(() => {
+    carregar()
+  }, [])
+
+  const termo = busca.trim().toLowerCase()
+  const achados = (dados?.produtos ?? []).filter(
+    (p) =>
+      !termo ||
+      String(p.codigo ?? '')
+        .toLowerCase()
+        .includes(termo) ||
+      String(p.descricao ?? '')
+        .toLowerCase()
+        .includes(termo),
+  )
+  const l = dados?.leituras
+
+  return (
+    <Card className="mb-6">
+      <CardHeader>
+        <CardTitle className="text-base">Números reais dos últimos 90 dias</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <p className="text-muted-foreground">
+          Lidos do Omie, por produto. A sugestão de cada um está pendente: faltam estoque mínimo,
+          lote, margem e prazo, que o PCP precisa informar.
+        </p>
+        <Button variant="outline" onClick={carregar} disabled={carregando}>
+          {carregando ? 'Carregando…' : 'Atualizar os números'}
+        </Button>
+        {erro && <Aviso nivel="atencao">{erro}</Aviso>}
+        {l && (
+          <ul className="list-disc list-inside text-muted-foreground">
+            <li>
+              Vendas:{' '}
+              {l.vendas
+                ? `${l.vendas.pedidos} pedidos, ${l.vendas.itens_somados} itens somados, ${
+                    l.vendas.itens_nao_somados
+                  } sem confirmação (lido em ${dataEHora(l.vendas.lido_em)})`
+                : 'ainda não lidas'}
+            </li>
+            <li>
+              Produção:{' '}
+              {l.producao
+                ? `${l.producao.concluidas} ordens concluídas no período, ${
+                    l.producao.abertas
+                  } em aberto${
+                    l.producao.previsao_aberta_mais_antiga
+                      ? ` (a mais antiga prevista para ${dia(l.producao.previsao_aberta_mais_antiga)})`
+                      : ''
+                  }, ${l.producao.nao_somadas} sem dado`
+                : 'ainda não lida'}
+            </li>
+            <li>
+              Compras a chegar:{' '}
+              {!l.compras
+                ? 'ainda não lidas'
+                : l.compras.precisa_reler
+                  ? 'é preciso ler de novo (clique em "Ler compras a chegar")'
+                  : `${l.compras.pedidos} pedidos em aberto, ${l.compras.itens_a_chegar} itens a chegar, ${l.compras.itens_nao_somados} sem dado`}
+            </li>
+          </ul>
+        )}
+        {dados && dados.produtos.length > 0 && (
+          <>
+            <Input
+              className="max-w-sm"
+              placeholder="Buscar por código ou nome"
+              aria-label="Buscar produto por código ou nome"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+            <p className="text-muted-foreground">
+              Mostrando {Math.min(achados.length, MOSTRAR)} de {achados.length} produtos, os mais
+              vendidos primeiro.
+            </p>
+            <ul className="space-y-2">
+              {achados.slice(0, MOSTRAR).map((p) => (
+                <li key={p.produto_id} className="rounded-md border px-3 py-2 break-words">
+                  <p className="font-medium">
+                    {p.codigo
+                      ? `${p.codigo} — ${p.descricao}`
+                      : 'Produto que não está no catálogo lido'}
+                    {p.unidade ? ` (${p.unidade})` : ''}
+                  </p>
+                  <p>
+                    Vendido: {quantidades(p.vendido)} · Média por dia: {quantidades(p.media_dia)}
+                  </p>
+                  <p>
+                    Produzido: {p.produzido === null ? 'nada na leitura' : numero(p.produzido)} · Em
+                    ordens abertas:{' '}
+                    {p.em_aberto === null
+                      ? 'nada na leitura'
+                      : `${numero(p.em_aberto)} (${p.ordens_abertas} ordens)`}{' '}
+                    · Compras a chegar:{' '}
+                    {l?.compras && !l.compras.precisa_reler
+                      ? quantidades(p.a_chegar)
+                      : 'sem informação'}
+                  </p>
+                  <p className="text-warning">Sugestão pendente: faltam os parâmetros do PCP.</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+export default NumerosNoventa

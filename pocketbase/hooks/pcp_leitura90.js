@@ -1,7 +1,8 @@
 // pocketbase/hooks/pcp_leitura90.js — SPEC-3-001 CA-3-03
 // Leitura dos 90 dias no Omie: vendas, produção e compras a receber. SÓ LEITURA.
 // Parâmetros e campos pela descrição oficial dos serviços (pedido, op e pedidocompra) e pelos
-// contratos da fase 2. A primeira chamada de cada leitura traz UMA página (conferência do formato);
+// contratos da fase 2. Compras: só pedidos em aberto (o filtro oficial exclui recebidos,
+// cancelados e encerrados). A primeira chamada de cada leitura traz UMA página (conferência do formato);
 // as seguintes trazem até 5, com pausa entre elas. Guarda a página em que parou. O lote novo só
 // vale quando a última página foi lida. Bloqueio (HTTP 425, "consumo redundante" ou
 // MISUSE_API_PROCESS) guarda a hora por 12 h; outra falha para e exige 60 s antes de repetir.
@@ -193,9 +194,9 @@ routerAdd(
           lApenasImportadoApi: 'N',
           lExibirPedidosPendentes: 'T',
           lExibirPedidosFaturados: 'T',
-          lExibirPedidosRecebidos: 'T',
-          lExibirPedidosCancelados: 'T',
-          lExibirPedidosEncerrados: 'T',
+          lExibirPedidosRecebidos: 'F',
+          lExibirPedidosCancelados: 'F',
+          lExibirPedidosEncerrados: 'F',
           lExibirPedidosRecParciais: 'T',
           lExibirPedidosFatParciais: 'T',
         }
@@ -283,6 +284,8 @@ routerAdd(
             }
           })
           dados = {
+            // lido só com os pedidos em aberto (sem recebidos, cancelados e encerrados)
+            somente_abertos: true,
             cabecalho_consulta: {
               nCodPed: id,
               cEtapa: tx0(c.cEtapa),

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import ComoFunciona from '@/components/ComoFunciona'
 import Aviso from '@/components/Aviso'
 import LeituraNoventa from '@/components/LeituraNoventa'
+import NumerosNoventa from '@/components/NumerosNoventa'
 import { semInformacao, textoSeguro } from '@/lib/pcp/textos'
 import {
   calcularSugestaoProducao,
@@ -125,10 +126,11 @@ const Sugestoes = () => {
       </ComoFunciona>
 
       <LeituraNoventa />
+      <NumerosNoventa />
 
       <Aviso nivel="info" topo>
-        <strong>Dados de demonstração.</strong> Casos de exemplo. Os cálculos com os 90 dias reais
-        do Omie vêm depois da aprovação do método e da conexão real.
+        <strong>Dados de demonstração.</strong> Os casos abaixo são exemplos. Os números reais estão
+        no quadro acima, ainda sem sugestão.
       </Aviso>
 
       <div className="space-y-3">
