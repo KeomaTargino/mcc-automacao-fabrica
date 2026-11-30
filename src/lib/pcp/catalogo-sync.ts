@@ -94,6 +94,8 @@ export function classificarResposta(
     return { tipo: 'bloqueado', motivo: 'consumo_redundante' }
   if (texto.includes('misuse_api_process'))
     return { tipo: 'bloqueado', motivo: 'misuse_api_process' }
+  // Produto que não existe: o Omie responde HTTP 500 com este texto (visto em 30/11).
+  if (texto.includes('não cadastrado para o código')) return { tipo: 'nao_encontrado' }
   if (
     status >= 200 &&
     status < 300 &&

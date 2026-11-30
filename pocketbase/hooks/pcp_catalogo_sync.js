@@ -230,6 +230,8 @@ routerAdd(
           if (falha.indexOf('misuse_api_process') >= 0) {
             return { tipo: 'bloqueado', motivo: 'misuse_api_process' }
           }
+          // Produto que não existe: o Omie responde HTTP 500 com este texto (visto em 30/11).
+          if (falha.indexOf('não cadastrado para o código') >= 0) return { tipo: 'nao_encontrado' }
           if (res.statusCode >= 200 && res.statusCode < 300) {
             const j = res.json
             if (j && j.descricao !== undefined && j.descricao !== null) return { tipo: 'ok', j: j }
