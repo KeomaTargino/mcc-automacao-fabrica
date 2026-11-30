@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import ComoFunciona from '@/components/ComoFunciona'
 import Aviso from '@/components/Aviso'
+import LeituraNoventa from '@/components/LeituraNoventa'
 import { semInformacao, textoSeguro } from '@/lib/pcp/textos'
 import {
   calcularSugestaoProducao,
@@ -122,6 +123,8 @@ const Sugestoes = () => {
           uma sugestão não publica programação nem envia compra.
         </p>
       </ComoFunciona>
+
+      <LeituraNoventa />
 
       <Aviso nivel="info" topo>
         <strong>Dados de demonstração.</strong> Casos de exemplo. Os cálculos com os 90 dias reais
