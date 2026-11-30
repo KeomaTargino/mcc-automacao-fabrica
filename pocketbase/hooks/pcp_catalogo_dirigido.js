@@ -44,7 +44,26 @@ routerAdd(
           }),
           timeout: 15,
         })
-        if (res.statusCode === 425 || res.statusCode === 401 || res.statusCode === 403)
+        // O Omie também avisa bloqueio e credencial recusada no texto da falha, com HTTP 500.
+        const falha = (
+          String((res.json && res.json.faultstring) || '') +
+          ' ' +
+          String((res.json && res.json.faultcode) || '')
+        ).toLowerCase()
+        if (
+          res.statusCode === 425 ||
+          falha.indexOf('consumo redundante') >= 0 ||
+          falha.indexOf('misuse') >= 0 ||
+          falha.indexOf('bloquead') >= 0
+        )
+          return { erro: String(res.statusCode), bloqueio: true }
+        if (
+          res.statusCode === 401 ||
+          res.statusCode === 403 ||
+          falha.indexOf('app_key') >= 0 ||
+          falha.indexOf('app_secret') >= 0 ||
+          falha.indexOf('chave de acesso') >= 0
+        )
           return { erro: String(res.statusCode) }
         if (res.statusCode < 200 || res.statusCode >= 300) return null
         const j = res.json
@@ -88,6 +107,12 @@ routerAdd(
     for (const codigo of codigos) {
       const j = consultar(codigo)
       if (j && j.erro) {
+        // bloqueio: grava a hora na fonte, para a guarda de 12 h valer também para a próxima chamada
+        if (j.bloqueio) {
+          fonte.set('estado_tecnico', 'bloqueado_omie')
+          fonte.set('ultima_tentativa', new Date().toISOString())
+          $app.save(fonte)
+        }
         // acesso recusado ou bloqueio: para aqui, senão cada consulta rejeitada prolonga o bloqueio do Omie
         resultados.push({
           codigo: codigo,
