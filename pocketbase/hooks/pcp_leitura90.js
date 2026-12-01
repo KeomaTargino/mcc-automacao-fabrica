@@ -37,6 +37,13 @@ routerAdd(
         lista: 'cadastros',
         totalPaginas: 'total_de_paginas',
       },
+      // Leitura 3 (SPEC-3-003): mesmo cadastro de clientes do Omie, só quem tem a marca Fornecedor.
+      fornecedores: {
+        url: 'https://app.omie.com.br/api/v1/geral/clientes/',
+        call: 'ListarClientes',
+        lista: 'clientes_cadastro',
+        totalPaginas: 'total_de_paginas',
+      },
       compras_receber: {
         url: 'https://app.omie.com.br/api/v1/produtos/pedidocompra/',
         call: 'PesquisarPedCompra',
@@ -176,6 +183,14 @@ routerAdd(
       }
 
       const parametros = (n) => {
+        if (recurso === 'fornecedores') {
+          return {
+            pagina: n,
+            registros_por_pagina: 50,
+            apenas_importado_api: 'N',
+            clientesFiltro: { tags: [{ tag: 'Fornecedor' }] },
+          }
+        }
         if (recurso === 'vendas_90d') {
           return {
             pagina: n,
@@ -210,7 +225,25 @@ routerAdd(
         let dados = null
         let linhas = 0
         let incompletas = 0
-        if (recurso === 'vendas_90d') {
+        if (recurso === 'fornecedores') {
+          id = tx0(d.codigo_cliente_omie)
+          const marcado = (d.tags || []).some(
+            (t) => tx0((t || {}).tag).toLowerCase() === 'fornecedor',
+          )
+          // sem a marca não é guardado: o mesmo cadastro tem os clientes
+          if (!marcado) return { id: id, fora: true }
+          linhas = 1
+          if (!d.razao_social) incompletas = 1
+          const doc = tx0(d.cnpj_cpf)
+          // só o necessário: nada de contato, endereço ou banco; documento só de empresa (14 dígitos)
+          dados = {
+            codigo: id,
+            razao_social: tx0(d.razao_social),
+            nome_fantasia: tx0(d.nome_fantasia),
+            cnpj: doc.replace(/\D/g, '').length === 14 ? doc : '',
+            ativo: tx0(d.inativo).toUpperCase() !== 'S',
+          }
+        } else if (recurso === 'vendas_90d') {
           const info = d.infoCadastro || {}
           id = tx0((d.cabecalho || {}).codigo_pedido)
           const det = (d.det || []).map((x) => {

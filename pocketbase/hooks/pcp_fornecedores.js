@@ -58,11 +58,35 @@ routerAdd(
     const itens = Object.keys(ultimo)
       .sort()
       .map((f) => ultimo[f])
+    // Fornecedores lidos do Omie: só o lote completo (leitura pela rota leitura90).
+    const doOmie = []
+    let lidoEm = ''
+    let fonte = null
+    try {
+      fonte = $app.findFirstRecordByFilter(
+        'pcp_fontes',
+        "fonte = 'omie' && recurso = 'fornecedores' && aplicativo_ref = 'app1'",
+        {},
+      )
+    } catch (_) {}
+    if (fonte && fonte.getString('lote_ativo')) {
+      lidoEm = fonte.getString('ultimo_sucesso')
+      const regs = $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', 'id', 20000, 0, {
+        l: fonte.getString('lote_ativo'),
+      })
+      for (const r of regs) {
+        try {
+          doOmie.push(JSON.parse(r.getString('conteudo')))
+        } catch (_) {}
+      }
+      doOmie.sort((a, b) => String(a.razao_social).localeCompare(String(b.razao_social)))
+    }
     return e.json(200, {
       itens: itens,
       pode_editar: acoes.indexOf('editar_fornecedor') !== -1,
-      leitura_omie:
-        'pendente: a lista de fornecedores do Omie ainda não é lida (chave do Omie bloqueada)',
+      do_omie: doOmie,
+      lido_em: lidoEm,
+      leitura_omie: lidoEm ? '' : 'A lista de fornecedores do Omie ainda não foi lida por completo',
     })
   },
   $apis.requireAuth(),

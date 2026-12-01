@@ -13,6 +13,7 @@ import { conciliarProduto } from '@/lib/pcp/conciliacao'
 import ComoFunciona from '@/components/ComoFunciona'
 import TesteOmie from '@/components/TesteOmie'
 import LeituraCatalogo from '@/components/LeituraCatalogo'
+import LeituraFornecedores from '@/components/LeituraFornecedores'
 import Aviso from '@/components/Aviso'
 import { mensagemDeErro, semInformacao, textoSeguro } from '@/lib/pcp/textos'
 import { dataEHora } from '@/lib/pcp/formato'
@@ -106,6 +107,7 @@ const Catalogo = () => {
 
       <TesteOmie />
       <LeituraCatalogo />
+      <LeituraFornecedores />
 
       {piloto && piloto.disponivel && pilotoConciliado && (
         <Card className="mb-6">

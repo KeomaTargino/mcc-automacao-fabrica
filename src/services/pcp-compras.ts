@@ -21,6 +21,14 @@ export interface RespostaFornecedores {
   itens: FornecedorComplemento[]
   pode_editar: boolean
   leitura_omie: string
+  do_omie?: {
+    codigo: string
+    razao_social: string
+    nome_fantasia: string
+    cnpj: string
+    ativo: boolean
+  }[]
+  lido_em?: string
 }
 
 export interface ItemConversao {

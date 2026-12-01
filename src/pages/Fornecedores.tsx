@@ -12,6 +12,7 @@ import {
 } from '@/services/pcp-compras'
 import { Skeleton } from '@/components/ui/skeleton'
 import Aviso from '@/components/Aviso'
+import FornecedoresOmie from '@/components/FornecedoresOmie'
 import { dataEHora } from '@/lib/pcp/formato'
 import { toast } from 'sonner'
 
@@ -99,7 +100,7 @@ const Fornecedores = () => {
         </Aviso>
       )}
       {!erro && !dados && <Skeleton className="h-24 w-full" aria-label="Carregando" />}
-      {dados && (
+      {dados && dados.leitura_omie && (
         <Aviso nivel="atencao">
           {textoSeguro(dados.leitura_omie, 'A lista de fornecedores do Omie ainda não foi lida')}.
           Enquanto isso, o fornecedor é identificado pelo código que vem no pedido de compra.
@@ -174,6 +175,16 @@ const Fornecedores = () => {
             </label>
           </CardContent>
         </Card>
+      )}
+
+      {dados && (
+        <FornecedoresOmie
+          dados={dados}
+          aoEscolher={(codigo) => {
+            setFornecedor(codigo)
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        />
       )}
 
       {dados && dados.itens.length === 0 && (
