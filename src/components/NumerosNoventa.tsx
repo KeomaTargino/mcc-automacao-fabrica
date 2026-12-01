@@ -24,6 +24,7 @@ interface ProdutoNumeros {
   em_aberto: number | null
   ordens_abertas: number
   a_chegar: Qtd[]
+  por_cfop?: (Qtd & { cfop: string; situacao: string; entra: boolean })[]
 }
 interface Numeros {
   leituras: {
@@ -32,6 +33,8 @@ interface Numeros {
       pedidos: number
       itens_somados: number
       itens_nao_somados: number
+      com_cfop?: boolean
+      periodo?: { de: string; ate: string } | null
     } | null
     producao: {
       lido_em: string
@@ -116,7 +119,11 @@ const NumerosNoventa = () => {
               {l.vendas
                 ? `${l.vendas.pedidos} pedidos, ${l.vendas.itens_somados} itens somados, ${
                     l.vendas.itens_nao_somados
-                  } sem confirmação (lido em ${dataEHora(l.vendas.lido_em)})`
+                  } sem confirmação (lido em ${dataEHora(l.vendas.lido_em)})${
+                    l.vendas.periodo
+                      ? `, período de ${dia(l.vendas.periodo.de)} a ${dia(l.vendas.periodo.ate)}`
+                      : ''
+                  }`
                 : 'ainda não lidas'}
             </li>
             <li>
@@ -140,6 +147,11 @@ const NumerosNoventa = () => {
                   : `${l.compras.pedidos} pedidos em aberto, ${l.compras.itens_a_chegar} itens a chegar, ${l.compras.itens_nao_somados} sem dado`}
             </li>
           </ul>
+        )}
+        {l?.vendas && !l.vendas.com_cfop && (
+          <p className="text-muted-foreground">
+            Para ver o vendido por CFOP, clique em "Ler vendas" até completar de novo.
+          </p>
         )}
         {dados && dados.produtos.length > 0 && (
           <>
@@ -177,6 +189,21 @@ const NumerosNoventa = () => {
                       ? quantidades(p.a_chegar)
                       : 'sem informação'}
                   </p>
+                  {p.por_cfop && p.por_cfop.length > 0 && (
+                    <details>
+                      <summary className="cursor-pointer underline">
+                        Ver o vendido por CFOP e situação
+                      </summary>
+                      <ul className="list-disc list-inside text-muted-foreground">
+                        {p.por_cfop.map((c) => (
+                          <li key={`${c.cfop}|${c.situacao}|${c.unidade}`}>
+                            CFOP {c.cfop} · {c.situacao} · {numero(c.quantidade)} {c.unidade}
+                            {c.entra ? '' : ' (fora do total)'}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                   <p className="text-warning">Sugestão pendente: faltam os parâmetros do PCP.</p>
                 </li>
               ))}

@@ -137,6 +137,22 @@ routerAdd(
         const de = new Date(Date.parse(hoje + 'T00:00:00Z') - 89 * 86400000)
           .toISOString()
           .slice(0, 10)
+        let periodo = de + '|' + hoje
+        // Vendas guardadas sem CFOP são relidas no MESMO período, para a conferência continuar valendo.
+        if (recurso === 'vendas_90d' && fonte.getString('lote_ativo')) {
+          try {
+            const um = $app.findFirstRecordByFilter('pcp_dados', 'lote = {:l}', {
+              l: fonte.getString('lote_ativo'),
+            })
+            if (um.getString('conteudo').indexOf('com_cfop') === -1) {
+              const lt = $app.findRecordById('pcp_lotes', fonte.getString('lote_ativo'))
+              const antes = $app
+                .findRecordById('pcp_execucoes', lt.getString('execucao'))
+                .getString('cursor')
+              if (antes.indexOf('|') > 0) periodo = antes
+            }
+          } catch (_) {}
+        }
         $app.runInTransaction((tx) => {
           const nova = new Record(tx.findCollectionByNameOrId('pcp_execucoes'))
           nova.set('fonte', 'omie')
@@ -144,7 +160,7 @@ routerAdd(
           nova.set('recurso', 'leitura90_' + recurso)
           nova.set('estado', 'em_andamento')
           nova.set('pagina', 0)
-          nova.set('cursor', de + '|' + hoje)
+          nova.set('cursor', periodo)
           tx.save(nova)
           const novoLote = new Record(tx.findCollectionByNameOrId('pcp_lotes'))
           novoLote.set('fonte', 'omie')
@@ -265,10 +281,12 @@ routerAdd(
                 codigo_produto: tx0(p.codigo_produto),
                 quantidade: num(p.quantidade),
                 unidade: tx0(p.unidade),
+                cfop: tx0(p.cfop),
               },
             }
           })
           dados = {
+            com_cfop: true,
             cabecalho: { codigo_pedido: id },
             infoCadastro: {
               faturado: tx0(info.faturado),

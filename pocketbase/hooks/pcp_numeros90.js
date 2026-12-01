@@ -39,7 +39,13 @@ routerAdd(
           itens.push(JSON.parse(r.getString('conteudo')))
         } catch (_) {}
       }
-      return { lido_em: fonte.getString('ultimo_sucesso'), itens: itens }
+      let periodo = null
+      try {
+        const lt = $app.findRecordById('pcp_lotes', fonte.getString('lote_ativo'))
+        const c = $app.findRecordById('pcp_execucoes', lt.getString('execucao')).getString('cursor')
+        if (c.indexOf('|') > 0) periodo = { de: c.split('|')[0], ate: c.split('|')[1] }
+      } catch (_) {}
+      return { lido_em: fonte.getString('ultimo_sucesso'), itens: itens, periodo: periodo }
     }
     const iso = (v) => {
       const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || '').trim())
@@ -59,16 +65,55 @@ routerAdd(
       return porProduto[id]
     }
     const leituras = { vendas: null, producao: null, compras: null }
+    // Vendido aberto por CFOP e situação, só para conferência: não muda o total.
+    const porCfop = {}
 
     const vendas = lerLote('vendas_90d')
     if (vendas) {
       let linhas = 0
       let naoSomadas = 0
+      const comCfop = vendas.itens.every((p) => p.com_cfop === true)
       for (const p of vendas.itens) {
         const info = p.infoCadastro || {}
         const sim = (k) => String(info[k] || '').toUpperCase() === 'S'
-        if (sim('cancelado') || sim('denegado') || sim('devolvido')) continue
-        const confirmado = !sim('devolvido_parcial') && (sim('faturado') || sim('autorizado'))
+        const fora = sim('cancelado') || sim('denegado') || sim('devolvido')
+        const confirmado =
+          !fora && !sim('devolvido_parcial') && (sim('faturado') || sim('autorizado'))
+        if (comCfop) {
+          const situacao = sim('cancelado')
+            ? 'cancelado'
+            : sim('denegado')
+              ? 'denegado'
+              : sim('devolvido')
+                ? 'devolvido'
+                : sim('devolvido_parcial')
+                  ? 'devolvido em parte'
+                  : sim('faturado')
+                    ? 'faturado'
+                    : sim('autorizado')
+                      ? 'autorizado sem faturar'
+                      : 'sem situação'
+          for (const d of p.det || []) {
+            const pr = d.produto || {}
+            const q = numero(pr.quantidade)
+            if (q === null || !pr.codigo_produto) continue
+            const cfop = String(pr.cfop || '') || 'sem CFOP'
+            const u = String(pr.unidade || '').toUpperCase() || '?'
+            const mapa = porCfop[pr.codigo_produto] || (porCfop[pr.codigo_produto] = {})
+            const k = cfop + '|' + situacao + '|' + u
+            if (!mapa[k]) {
+              mapa[k] = {
+                cfop: cfop,
+                situacao: situacao,
+                unidade: u,
+                quantidade: 0,
+                entra: confirmado,
+              }
+            }
+            mapa[k].quantidade += q
+          }
+        }
+        if (fora) continue
         for (const d of p.det || []) {
           const pr = d.produto || {}
           const q = numero(pr.quantidade)
@@ -87,6 +132,8 @@ routerAdd(
         pedidos: vendas.itens.length,
         itens_somados: linhas,
         itens_nao_somados: naoSomadas,
+        com_cfop: comCfop,
+        periodo: vendas.periodo,
       }
     }
 
@@ -190,6 +237,13 @@ routerAdd(
         em_aberto: n.aberto === null ? null : redondo(n.aberto),
         ordens_abertas: n.ordens,
         a_chegar: lista(n.chegar),
+        por_cfop: Object.keys(porCfop[id] || {})
+          .sort()
+          .map((k) => {
+            const x = porCfop[id][k]
+            x.quantidade = redondo(x.quantidade)
+            return x
+          }),
       }
     })
     const peso = (p) => p.vendido.reduce((s, v) => s + v.quantidade, 0)
