@@ -73,7 +73,9 @@ routerAdd(
       let linhas = 0
       let naoSomadas = 0
       const comCfop = vendas.itens.every((p) => p.com_cfop === true)
+      let ordem = 0
       for (const p of vendas.itens) {
+        ordem += 1
         const info = p.infoCadastro || {}
         const sim = (k) => String(info[k] || '').toUpperCase() === 'S'
         const fora = sim('cancelado') || sim('denegado') || sim('devolvido')
@@ -108,9 +110,21 @@ routerAdd(
                 unidade: u,
                 quantidade: 0,
                 entra: confirmado,
+                pedidos: 0,
+                meses: {},
               }
             }
-            mapa[k].quantidade += q
+            const x = mapa[k]
+            x.quantidade += q
+            // mês do faturamento; o pedido conta uma vez, mesmo com duas linhas do produto
+            const mes = (iso(info.dFat) || '').slice(0, 7) || 'sem data'
+            const m = x.meses[mes] || (x.meses[mes] = { quantidade: 0, pedidos: 0, ultimo: 0 })
+            m.quantidade += q
+            if (m.ultimo !== ordem) {
+              m.ultimo = ordem
+              m.pedidos += 1
+              x.pedidos += 1
+            }
           }
         }
         if (fora) continue
@@ -242,6 +256,13 @@ routerAdd(
           .map((k) => {
             const x = porCfop[id][k]
             x.quantidade = redondo(x.quantidade)
+            x.meses = Object.keys(x.meses)
+              .sort()
+              .map((mes) => ({
+                mes: mes,
+                quantidade: redondo(x.meses[mes].quantidade),
+                pedidos: x.meses[mes].pedidos,
+              }))
             return x
           }),
       }

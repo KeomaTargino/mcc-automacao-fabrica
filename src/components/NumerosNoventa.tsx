@@ -24,7 +24,13 @@ interface ProdutoNumeros {
   em_aberto: number | null
   ordens_abertas: number
   a_chegar: Qtd[]
-  por_cfop?: (Qtd & { cfop: string; situacao: string; entra: boolean })[]
+  por_cfop?: (Qtd & {
+    cfop: string
+    situacao: string
+    entra: boolean
+    pedidos?: number
+    meses?: { mes: string; quantidade: number; pedidos: number }[]
+  })[]
 }
 interface Numeros {
   leituras: {
@@ -62,6 +68,8 @@ const quantidades = (lista: Qtd[]) =>
     ? 'nada na leitura'
     : lista.map((v) => `${numero(v.quantidade)} ${v.unidade}`).join(' + ')
 const dia = (iso: string) => iso.split('-').reverse().join('/')
+const mesAno = (mes: string) => (mes === 'sem data' ? mes : dia(mes))
+const emPedidos = (n: number) => `${n} ${n === 1 ? 'pedido' : 'pedidos'}`
 
 const NumerosNoventa = () => {
   const [dados, setDados] = useState<Numeros | null>(null)
@@ -198,7 +206,18 @@ const NumerosNoventa = () => {
                         {p.por_cfop.map((c) => (
                           <li key={`${c.cfop}|${c.situacao}|${c.unidade}`}>
                             CFOP {c.cfop} · {c.situacao} · {numero(c.quantidade)} {c.unidade}
+                            {c.pedidos ? ` em ${emPedidos(c.pedidos)}` : ''}
                             {c.entra ? '' : ' (fora do total)'}
+                            {c.meses && c.meses.length > 0 && (
+                              <span className="block pl-5">
+                                {c.meses
+                                  .map(
+                                    (m) =>
+                                      `${mesAno(m.mes)}: ${numero(m.quantidade)} (${emPedidos(m.pedidos)})`,
+                                  )
+                                  .join(' · ')}
+                              </span>
+                            )}
                           </li>
                         ))}
                       </ul>
