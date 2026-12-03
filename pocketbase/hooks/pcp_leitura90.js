@@ -7,6 +7,8 @@
 // vale quando a última página foi lida. Bloqueio (HTTP 425, "consumo redundante" ou
 // MISUSE_API_PROCESS) guarda a hora por 12 h; outra falha para e exige 60 s antes de repetir.
 // Guarda só o que o cálculo usa: nada de cliente, fornecedor ou valor.
+// Leitura 4 (SPEC-3-004 e 3-006), 'pedidos_compra': pedidos de compra com preço e fornecedor, sem os
+// cancelados. Só quando a leitura termina, preenche o histórico de preços e as entregas.
 routerAdd(
   'POST',
   '/backend/v1/pcp/leitura90',
@@ -36,6 +38,12 @@ routerAdd(
         call: 'ListarOrdemProducao',
         lista: 'cadastros',
         totalPaginas: 'total_de_paginas',
+      },
+      pedidos_compra: {
+        url: 'https://app.omie.com.br/api/v1/produtos/pedidocompra/',
+        call: 'PesquisarPedCompra',
+        lista: 'pedidos_pesquisa',
+        totalPaginas: 'nTotalPaginas',
       },
       // Leitura 3 (SPEC-3-003): mesmo cadastro de clientes do Omie, só quem tem a marca Fornecedor.
       fornecedores: {
@@ -219,15 +227,17 @@ routerAdd(
         if (recurso === 'producao_90d') {
           return { pagina: n, registros_por_pagina: 50, apenas_importado_api: 'N' }
         }
+        // compras a receber: só em aberto; histórico: também recebidos e encerrados
+        const todos = recurso === 'pedidos_compra' ? 'T' : 'F'
         return {
           nPagina: n,
           nRegsPorPagina: 50,
           lApenasImportadoApi: 'N',
           lExibirPedidosPendentes: 'T',
           lExibirPedidosFaturados: 'T',
-          lExibirPedidosRecebidos: 'F',
+          lExibirPedidosRecebidos: todos,
           lExibirPedidosCancelados: 'F',
-          lExibirPedidosEncerrados: 'F',
+          lExibirPedidosEncerrados: todos,
           lExibirPedidosRecParciais: 'T',
           lExibirPedidosFatParciais: 'T',
         }
@@ -318,6 +328,39 @@ routerAdd(
             },
             outrasInf: { cConcluida: tx0(o.cConcluida), dConclusao: tx0(o.dConclusao) },
             infAdicionais: { cEtapa: tx0((d.infAdicionais || {}).cEtapa) },
+          }
+        } else if (recurso === 'pedidos_compra') {
+          const c = d.cabecalho_consulta || {}
+          id = tx0(c.nCodPed)
+          const itens = (d.produtos_consulta || []).map((x) => {
+            linhas += 1
+            if (
+              !x.nCodItem ||
+              !x.nCodProd ||
+              num(x.nQtde) === null ||
+              num(x.nQtdeRec) === null ||
+              (num(x.nValUnit) === null && num(x.nValTot) === null)
+            )
+              incompletas += 1
+            return {
+              nCodItem: tx0(x.nCodItem),
+              nCodProd: tx0(x.nCodProd),
+              cProduto: tx0(x.cProduto),
+              cUnidade: tx0(x.cUnidade),
+              nQtde: num(x.nQtde),
+              nQtdeRec: num(x.nQtdeRec),
+              nValUnit: num(x.nValUnit),
+              nValTot: num(x.nValTot),
+            }
+          })
+          dados = {
+            nCodPed: id,
+            cNumero: tx0(c.cNumero),
+            nCodFor: tx0(c.nCodFor),
+            dIncData: tx0(c.dIncData),
+            dDtPrevisao: tx0(c.dDtPrevisao),
+            cEtapa: tx0(c.cEtapa),
+            itens: itens,
           }
         } else {
           const c = d.cabecalho_consulta || {}
@@ -478,6 +521,78 @@ routerAdd(
           const doLote = tx.findRecordsByFilter('pcp_dados', 'lote = {:l}', '', 20000, 0, {
             l: lote.id,
           })
+          if (recurso === 'pedidos_compra') {
+            // fornecedor pelo nome do cadastro lido; produto pelo código do catálogo
+            const doLoteAtivo = (r) => {
+              let f = null
+              try {
+                f = tx.findFirstRecordByFilter(
+                  'pcp_fontes',
+                  "fonte = 'omie' && recurso = {:r} && aplicativo_ref = 'app1'",
+                  { r: r },
+                )
+              } catch (_) {}
+              if (!f || !f.getString('lote_ativo')) return []
+              return tx
+                .findRecordsByFilter('pcp_dados', 'lote = {:l}', '', 20000, 0, {
+                  l: f.getString('lote_ativo'),
+                })
+                .map((x) => JSON.parse(x.getString('conteudo')))
+            }
+            const nomes = {}
+            for (const f of doLoteAtivo('fornecedores')) nomes[f.codigo] = f.razao_social
+            const codigos = {}
+            for (const p of doLoteAtivo('produtos')) codigos[p.produto_id] = p.codigo
+            const existentes = (colecao) => {
+              const m = {}
+              for (const r of tx.findRecordsByFilter(colecao, "aplicativo = 'app1'", '', 50000, 0))
+                m[r.getString('pedido_id') + '|' + r.getString('linha_id')] = r
+              return m
+            }
+            const precos = existentes('pcp_precos_compra')
+            const entregas = existentes('pcp_entregas_compra')
+            const colPrecos = tx.findCollectionByNameOrId('pcp_precos_compra')
+            const colEntregas = tx.findCollectionByNameOrId('pcp_entregas_compra')
+            const agora = new Date().toISOString()
+            for (const d of doLote) {
+              const c = JSON.parse(d.getString('conteudo'))
+              for (const it of c.itens) {
+                if (!it.nCodItem) continue
+                const chave = c.nCodPed + '|' + it.nCodItem
+                const produtoId = codigos[it.nCodProd] || it.cProduto || it.nCodProd
+                if (!produtoId) continue
+                const base = (rec) => {
+                  rec.set('aplicativo', 'app1')
+                  rec.set('pedido_id', c.nCodPed)
+                  rec.set('linha_id', it.nCodItem)
+                  rec.set('produto_id', produtoId)
+                  rec.set('fornecedor', nomes[c.nCodFor] || '')
+                  rec.set('cancelado', false)
+                }
+                // a classificação feita por Compras não é tocada
+                const p = precos[chave] || new Record(colPrecos)
+                base(p)
+                p.set('unidade_compra', it.cUnidade)
+                p.set('quantidade', it.nQtde)
+                p.set('preco_unitario', it.nValUnit)
+                p.set('valor_total', it.nValTot)
+                p.set('data', iso(c.dIncData) || '')
+                p.set('origem', 'omie')
+                tx.save(p)
+                if (it.nQtde === null || it.nQtdeRec === null) continue
+                const e2 = entregas[chave] || new Record(colEntregas)
+                base(e2)
+                e2.set('numero', c.cNumero)
+                e2.set('unidade', it.cUnidade)
+                e2.set('quantidade_pedida', it.nQtde)
+                e2.set('quantidade_recebida', it.nQtdeRec)
+                e2.set('data_prevista', iso(c.dDtPrevisao) || '')
+                e2.set('etapa', c.cEtapa)
+                e2.set('lido_em', agora)
+                tx.save(e2)
+              }
+            }
+          }
           lote.set('estado', 'completo')
           lote.set('total_itens', doLote.length)
           lote.set('concluido_em', new Date().toISOString())
