@@ -117,12 +117,17 @@ routerAdd(
             const x = mapa[k]
             x.quantidade += q
             // mês do faturamento; o pedido conta uma vez, mesmo com duas linhas do produto
-            const mes = (iso(info.dFat) || '').slice(0, 7) || 'sem data'
-            const m = x.meses[mes] || (x.meses[mes] = { quantidade: 0, pedidos: 0, ultimo: 0 })
+            const data = iso(info.dFat) || 'sem data'
+            const mes = data === 'sem data' ? data : data.slice(0, 7)
+            const m =
+              x.meses[mes] || (x.meses[mes] = { quantidade: 0, pedidos: 0, ultimo: 0, dias: {} })
+            const dd = m.dias[data] || (m.dias[data] = { quantidade: 0, pedidos: 0 })
             m.quantidade += q
+            dd.quantidade += q
             if (m.ultimo !== ordem) {
               m.ultimo = ordem
               m.pedidos += 1
+              dd.pedidos += 1
               x.pedidos += 1
             }
           }
@@ -262,6 +267,13 @@ routerAdd(
                 mes: mes,
                 quantidade: redondo(x.meses[mes].quantidade),
                 pedidos: x.meses[mes].pedidos,
+                dias: Object.keys(x.meses[mes].dias)
+                  .sort()
+                  .map((data) => ({
+                    dia: data,
+                    quantidade: redondo(x.meses[mes].dias[data].quantidade),
+                    pedidos: x.meses[mes].dias[data].pedidos,
+                  })),
               }))
             return x
           }),

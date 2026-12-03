@@ -29,7 +29,12 @@ interface ProdutoNumeros {
     situacao: string
     entra: boolean
     pedidos?: number
-    meses?: { mes: string; quantidade: number; pedidos: number }[]
+    meses?: {
+      mes: string
+      quantidade: number
+      pedidos: number
+      dias?: { dia: string; quantidade: number; pedidos: number }[]
+    }[]
   })[]
 }
 interface Numeros {
@@ -217,6 +222,22 @@ const NumerosNoventa = () => {
                                   )
                                   .join(' · ')}
                               </span>
+                            )}
+                            {c.meses?.some((m) => m.dias?.length) && (
+                              <details className="pl-5">
+                                <summary className="cursor-pointer underline">Dia a dia</summary>
+                                {c.meses.map((m) => (
+                                  <p key={m.mes}>
+                                    {mesAno(m.mes)}:{' '}
+                                    {(m.dias ?? [])
+                                      .map(
+                                        (d) =>
+                                          `${d.dia === 'sem data' ? d.dia : dia(d.dia).slice(0, 5)}: ${numero(d.quantidade)} (${emPedidos(d.pedidos)})`,
+                                      )
+                                      .join(' · ')}
+                                  </p>
+                                ))}
+                              </details>
                             )}
                           </li>
                         ))}
