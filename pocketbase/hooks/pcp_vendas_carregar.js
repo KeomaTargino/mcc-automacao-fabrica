@@ -65,6 +65,38 @@ routerAdd(
         motivo: 'mês já lido por inteiro; nada foi consultado',
       })
     }
+    // Bloqueio visto por qualquer leitura do Omie vale aqui também.
+    const bloqueios = $app.findRecordsByFilter(
+      'pcp_fontes',
+      "fonte = 'omie' && estado_tecnico = 'bloqueado_omie'",
+      '',
+      50,
+      0,
+    )
+    for (const f of bloqueios) {
+      const ate = Date.parse(f.getString('ultima_tentativa')) + 12 * 3600000
+      if (ate && Date.now() < ate) {
+        return e.json(423, {
+          erro: 'aguardando',
+          proxima_tentativa: new Date(ate).toISOString(),
+          motivo: 'o Omie bloqueou outra leitura; nada foi consultado',
+        })
+      }
+    }
+    // Depois de uma falha, a mesma página só é pedida de novo após 60 s (e de um bloqueio, 12 h).
+    const esperar = (ms) => {
+      if (!cob) {
+        cob = new Record($app.findCollectionByNameOrId('pcp_historico_vendas_cobertura'))
+        cob.set('aplicativo', APP)
+        cob.set('periodo', periodo)
+        cob.set('ultima_pagina', 0)
+        cob.set('completo', false)
+      }
+      const quando = new Date(Date.now() + ms).toISOString()
+      cob.set('proxima_tentativa', quando)
+      $app.save(cob)
+      return quando
+    }
     const pagina = (cob ? Number(cob.get('ultima_pagina') || 0) : 0) + 1
     const appKey = $secrets.get('OMIE_APP_KEY')
     const appSecret = $secrets.get('OMIE_APP_SECRET')
@@ -98,6 +130,7 @@ routerAdd(
       status = res.statusCode
       j = res.json
     } catch (_) {
+      esperar(60000)
       return e.json(200, {
         periodo: periodo,
         completo: false,
@@ -106,17 +139,12 @@ routerAdd(
       })
     }
     const fault = String((j && j.faultstring) || '').toLowerCase()
-    if (status === 425 || fault.indexOf('consumo redundante') !== -1) {
-      const prox = new Date(Date.now() + 12 * 3600000).toISOString()
-      if (!cob) {
-        cob = new Record($app.findCollectionByNameOrId('pcp_historico_vendas_cobertura'))
-        cob.set('aplicativo', APP)
-        cob.set('periodo', periodo)
-        cob.set('ultima_pagina', 0)
-        cob.set('completo', false)
-      }
-      cob.set('proxima_tentativa', prox)
-      $app.save(cob)
+    if (
+      status === 425 ||
+      fault.indexOf('consumo redundante') !== -1 ||
+      fault.indexOf('misuse_api_process') !== -1
+    ) {
+      const prox = esperar(12 * 3600000)
       return e.json(200, {
         periodo: periodo,
         completo: false,
@@ -125,6 +153,7 @@ routerAdd(
       })
     }
     if (status < 200 || status >= 300 || !j || !Array.isArray(j.pedido_venda_produto)) {
+      esperar(60000)
       return e.json(200, {
         periodo: periodo,
         completo: false,

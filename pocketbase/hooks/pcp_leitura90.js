@@ -52,6 +52,13 @@ routerAdd(
         lista: 'clientes_cadastro',
         totalPaginas: 'total_de_paginas',
       },
+      // Leitura 6 (SPEC-3-008): clientes com CNPJ; pessoa física não é guardada.
+      clientes: {
+        url: 'https://app.omie.com.br/api/v1/geral/clientes/',
+        call: 'ListarClientes',
+        lista: 'clientes_cadastro',
+        totalPaginas: 'total_de_paginas',
+      },
       compras_receber: {
         url: 'https://app.omie.com.br/api/v1/produtos/pedidocompra/',
         call: 'PesquisarPedCompra',
@@ -215,6 +222,9 @@ routerAdd(
             clientesFiltro: { tags: [{ tag: 'Fornecedor' }] },
           }
         }
+        if (recurso === 'clientes') {
+          return { pagina: n, registros_por_pagina: 50, apenas_importado_api: 'N' }
+        }
         if (recurso === 'vendas_90d') {
           return {
             pagina: n,
@@ -251,7 +261,24 @@ routerAdd(
         let dados = null
         let linhas = 0
         let incompletas = 0
-        if (recurso === 'fornecedores') {
+        if (recurso === 'clientes') {
+          id = tx0(d.codigo_cliente_omie)
+          const doc = tx0(d.cnpj_cpf)
+          // só empresa (CNPJ de 14 dígitos): nada de CPF, contato, endereço ou banco
+          if (doc.replace(/\D/g, '').length !== 14) return { id: id, fora: true }
+          linhas = 1
+          if (!d.razao_social) incompletas = 1
+          dados = {
+            codigo: id,
+            razao_social: tx0(d.razao_social),
+            nome_fantasia: tx0(d.nome_fantasia),
+            cnpj: doc,
+            ativo: tx0(d.inativo).toUpperCase() !== 'S',
+            fornecedor: (d.tags || []).some(
+              (t) => tx0((t || {}).tag).toLowerCase() === 'fornecedor',
+            ),
+          }
+        } else if (recurso === 'fornecedores') {
           id = tx0(d.codigo_cliente_omie)
           const marcado = (d.tags || []).some(
             (t) => tx0((t || {}).tag).toLowerCase() === 'fornecedor',

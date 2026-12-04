@@ -63,7 +63,39 @@ routerAdd(
         versao: Number(r.get('versao') || 0),
         origem: r.getString('origem'),
       }))
+    // Clientes lidos do Omie (leitura 6) que ainda não têm unidade; quem não é fornecedor vem antes.
+    const clientes = []
+    let clientesLidosEm = null
+    try {
+      const fonte = $app.findFirstRecordByFilter(
+        'pcp_fontes',
+        "fonte = 'omie' && recurso = 'clientes' && aplicativo_ref = 'app1'",
+        {},
+      )
+      if (fonte.getString('lote_ativo')) {
+        clientesLidosEm = fonte.getString('ultimo_sucesso')
+        for (const r of $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', '', 50000, 0, {
+          l: fonte.getString('lote_ativo'),
+        })) {
+          const c = JSON.parse(r.getString('conteudo'))
+          if (maior[c.codigo] || !c.ativo) continue
+          clientes.push({
+            codigo: c.codigo,
+            razao_social: c.razao_social,
+            nome_fantasia: c.nome_fantasia,
+            fornecedor: c.fornecedor === true,
+          })
+        }
+        clientes.sort(
+          (a, b) =>
+            Number(a.fornecedor) - Number(b.fornecedor) ||
+            String(a.razao_social).localeCompare(String(b.razao_social)),
+        )
+      }
+    } catch (_) {}
     return e.json(200, {
+      clientes_sem_unidade: clientes,
+      clientes_lidos_em: clientesLidosEm,
       unidades: unidades,
       historico: historico,
       nomes: nomes,

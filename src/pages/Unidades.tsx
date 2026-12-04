@@ -52,6 +52,7 @@ const Unidades = () => {
   const [u, setU] = useState({ cliente: '', unidade: '', nome: '', tipo: 'franquia' })
   const [nc, setNc] = useState({ canal: 'nuvemshop', cliente: '', nome: '' })
   const [pr, setPr] = useState({ chave: '', item: '', preco: '', unidade: '', vig: '' })
+  const [buscaCliente, setBuscaCliente] = useState('')
 
   const carregar = useCallback(() => {
     obterUnidades()
@@ -87,6 +88,18 @@ const Unidades = () => {
 
   const versaoAtual = (cliente: string) =>
     dados?.unidades.find((x) => x.cliente_omie === cliente.trim())?.versao ?? 0
+
+  // Clientes lidos do Omie que ainda não têm unidade (leitura 6).
+  const semUnidade: {
+    codigo: string
+    razao_social: string
+    nome_fantasia: string
+    fornecedor: boolean
+  }[] = (dados as any)?.clientes_sem_unidade ?? []
+  const termo = buscaCliente.trim().toLowerCase()
+  const achados = semUnidade.filter((c) =>
+    `${c.codigo} ${c.razao_social} ${c.nome_fantasia}`.toLowerCase().includes(termo),
+  )
 
   return (
     <div className="container mx-auto py-8 px-4">
@@ -161,6 +174,53 @@ const Unidades = () => {
             >
               Salvar unidade
             </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {semUnidade.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-base">
+              Clientes do Omie sem unidade ({semUnidade.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <Input
+              placeholder="Buscar por nome ou código"
+              value={buscaCliente}
+              onChange={(e) => setBuscaCliente(e.target.value)}
+            />
+            {achados.slice(0, 30).map((c) => (
+              <div key={c.codigo} className="flex flex-wrap items-center gap-2 border-b pb-2">
+                <span className="font-mono">{c.codigo}</span>
+                <span>
+                  {c.razao_social}
+                  {c.nome_fantasia ? ` (${c.nome_fantasia})` : ''}
+                </span>
+                {dados?.pode_editar && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="ml-auto"
+                    onClick={() =>
+                      setU({
+                        cliente: c.codigo,
+                        unidade: '',
+                        nome: c.nome_fantasia,
+                        tipo: 'franquia',
+                      })
+                    }
+                  >
+                    Usar no cadastro
+                  </Button>
+                )}
+              </div>
+            ))}
+            <p className="text-xs text-muted-foreground">
+              Mostrando {Math.min(30, achados.length)} de {achados.length}. “Usar no cadastro”
+              preenche o formulário acima.
+            </p>
           </CardContent>
         </Card>
       )}
