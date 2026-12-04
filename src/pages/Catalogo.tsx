@@ -15,6 +15,7 @@ import TesteOmie from '@/components/TesteOmie'
 import LeituraCatalogo from '@/components/LeituraCatalogo'
 import LeituraFornecedores from '@/components/LeituraFornecedores'
 import LeituraPedidosCompra from '@/components/LeituraPedidosCompra'
+import LeituraVendidos from '@/components/LeituraVendidos'
 import Aviso from '@/components/Aviso'
 import { mensagemDeErro, semInformacao, textoSeguro } from '@/lib/pcp/textos'
 import { dataEHora } from '@/lib/pcp/formato'
@@ -108,6 +109,7 @@ const Catalogo = () => {
 
       <TesteOmie />
       <LeituraCatalogo />
+      <LeituraVendidos />
       <LeituraFornecedores />
       <LeituraPedidosCompra />
 
