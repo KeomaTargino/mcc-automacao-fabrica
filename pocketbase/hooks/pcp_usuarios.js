@@ -28,6 +28,9 @@ routerAdd(
       'painel',
       'recebimento',
       'faturamento',
+      'planejamento',
+      'apontar_producao',
+      'conferir_expedicao',
     ]
     const ACOES = [
       'consultar_planejamento',
@@ -163,6 +166,9 @@ routerAdd(
       'painel',
       'recebimento',
       'faturamento',
+      'planejamento',
+      'apontar_producao',
+      'conferir_expedicao',
     ]
     const ACOES = [
       'consultar_planejamento',

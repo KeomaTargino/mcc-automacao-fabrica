@@ -87,6 +87,9 @@ export const ROTULO_AREA: Record<string, string> = {
   painel: 'Painel',
   recebimento: 'Recebimento',
   faturamento: 'Faturamento',
+  planejamento: 'Planejamento e parâmetros',
+  apontar_producao: 'Apontar produção',
+  conferir_expedicao: 'Conferir expedição',
 }
 
 export const ROTULO_ACAO: Record<string, string> = {
