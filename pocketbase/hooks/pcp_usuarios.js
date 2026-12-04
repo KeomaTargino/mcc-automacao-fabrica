@@ -101,7 +101,7 @@ routerAdd(
       !eu ||
       !eu.getBool('ativo') ||
       eu.getStringSlice('areas').indexOf('painel') === -1 ||
-      lerLista(eu.get('acoes')).indexOf('administrar_usuarios') === -1
+      lerLista(eu.getString('acoes')).indexOf('administrar_usuarios') === -1
     ) {
       return e.forbiddenError('sem_permissao')
     }
@@ -122,8 +122,9 @@ routerAdd(
         perfil_id: p ? p.id : null,
         ativo: p ? p.getBool('ativo') : false,
         areas: p ? p.getStringSlice('areas') : [],
-        acoes: p ? lerLista(p.get('acoes')) : [],
-        pontos: p ? lerLista(p.get('pontos')) : [],
+        // getString: get() de campo json devolve os bytes do texto, não a lista
+        acoes: p ? lerLista(p.getString('acoes')) : [],
+        pontos: p ? lerLista(p.getString('pontos')) : [],
         pode_atualizar_fontes: p ? p.getBool('pode_atualizar_fontes') : false,
         teste: p ? p.getBool('teste') : false,
       }
@@ -255,7 +256,7 @@ routerAdd(
       !eu ||
       !eu.getBool('ativo') ||
       eu.getStringSlice('areas').indexOf('painel') === -1 ||
-      lerLista(eu.get('acoes')).indexOf('administrar_usuarios') === -1
+      lerLista(eu.getString('acoes')).indexOf('administrar_usuarios') === -1
     ) {
       return e.forbiddenError('sem_permissao')
     }
