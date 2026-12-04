@@ -84,7 +84,10 @@ const LeituraPedidosCompra = () => {
       setTravado(true)
       setResultado({
         nivel: 'bloqueio',
-        texto: textoSeguro(`${hora}: ${mensagemDeErro(e)}`, 'Não foi possível ler agora. Avise.'),
+        texto:
+          e?.status === 409
+            ? `${hora}: uma leitura ainda está em andamento. Aguarde 1 minuto, atualize a página e continue.`
+            : textoSeguro(`${hora}: ${mensagemDeErro(e)}`, 'Não foi possível ler agora. Avise.'),
       })
     } finally {
       setEnviando(false)

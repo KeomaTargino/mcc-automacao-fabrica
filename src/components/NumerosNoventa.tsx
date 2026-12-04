@@ -98,6 +98,36 @@ const NumerosNoventa = () => {
     carregar()
   }, [])
 
+  // Tabela para conferir com o relatório do Omie: só produto, CFOP e quantidades, sem cliente ou valor.
+  const baixar = () => {
+    const linhas = [
+      ['codigo', 'cfop', 'situacao', 'entra_no_total', 'unidade', 'quantidade', 'pedidos'],
+    ]
+    for (const p of dados?.produtos ?? []) {
+      for (const c of p.por_cfop ?? []) {
+        linhas.push([
+          p.codigo ?? p.produto_id,
+          c.cfop,
+          c.situacao,
+          c.entra ? 'sim' : 'nao',
+          c.unidade,
+          String(c.quantidade).replace('.', ','),
+          String(c.pedidos ?? ''),
+        ])
+      }
+    }
+    const texto = linhas.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'))
+    const url = URL.createObjectURL(
+      new Blob(['﻿' + texto.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
+    )
+    const a = document.createElement('a')
+    a.href = url
+    const periodo = dados?.leituras.vendas?.periodo
+    a.download = `vendido-por-cfop${periodo ? `-${periodo.de}-a-${periodo.ate}` : ''}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const termo = busca.trim().toLowerCase()
   const achados = (dados?.produtos ?? []).filter(
     (p) =>
@@ -124,6 +154,11 @@ const NumerosNoventa = () => {
         <Button variant="outline" onClick={carregar} disabled={carregando}>
           {carregando ? 'Carregando…' : 'Atualizar os números'}
         </Button>
+        {l?.vendas?.com_cfop && (
+          <Button variant="outline" onClick={baixar} className="ml-2">
+            Baixar o vendido por CFOP
+          </Button>
+        )}
         {erro && <Aviso nivel="atencao">{erro}</Aviso>}
         {l && (
           <ul className="list-disc list-inside text-muted-foreground">
