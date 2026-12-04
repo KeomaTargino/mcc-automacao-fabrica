@@ -25,7 +25,27 @@ routerAdd(
       return e.json(200, { disponivel: false, motivo: 'credencial_ausente' })
     }
     const COD = 'M011001'
+    // Não repetir a consulta em menos de 60 s, nem consultar durante um bloqueio (12 h).
+    let ate = Number($app.store().get('pcp_piloto_ate') || 0)
+    for (const f of $app.findRecordsByFilter(
+      'pcp_fontes',
+      "fonte = 'omie' && estado_tecnico = 'bloqueado_omie'",
+      '',
+      50,
+      0,
+    )) {
+      ate = Math.max(ate, (Date.parse(f.getString('ultima_tentativa')) || 0) + 12 * 3600000)
+    }
+    if (Date.now() < ate) {
+      return e.json(200, {
+        disponivel: false,
+        motivo: 'É preciso esperar antes de consultar o Omie de novo; nada foi consultado.',
+      })
+    }
+    $app.store().set('pcp_piloto_ate', Date.now() + 60000)
+    let bloqueado = false
     const chamar = (endpoint, call, param) => {
+      if (bloqueado) return { status: 0, json: {} }
       try {
         const res = $http.send({
           url: endpoint,
@@ -39,6 +59,15 @@ routerAdd(
           }),
           timeout: 15,
         })
+        const fault = String((res.json && res.json.faultstring) || '').toLowerCase()
+        if (
+          res.statusCode === 425 ||
+          fault.indexOf('consumo redundante') !== -1 ||
+          fault.indexOf('misuse_api_process') !== -1
+        ) {
+          bloqueado = true
+          $app.store().set('pcp_piloto_ate', Date.now() + 12 * 3600000)
+        }
         return { status: res.statusCode, json: res.json || {} }
       } catch (err) {
         return { status: 0, json: {}, erro: String(err) }

@@ -62,7 +62,10 @@ const Catalogo = () => {
   const [pilotoConciliado, setPilotoConciliado] = useState<ReturnType<
     typeof conciliarProduto
   > | null>(null)
-  useEffect(() => {
+  // O Omie só é consultado quando alguém pede (04/12/2026): abrir a tela não consulta nada.
+  const [consultando, setConsultando] = useState(false)
+  const consultarPiloto = () => {
+    setConsultando(true)
     obterPiloto()
       .then((r) => {
         setPiloto(r)
@@ -86,7 +89,8 @@ const Catalogo = () => {
         setPiloto({ disponivel: false, motivo: 'falha_consulta' })
         setPilotoConciliado(null)
       })
-  }, [])
+      .finally(() => setConsultando(false))
+  }
 
   const abrirDetalhe = (produtoId: string) => {
     setDetalhe(null)
@@ -114,6 +118,17 @@ const Catalogo = () => {
       <LeituraFornecedores />
       <LeituraPedidosCompra />
       <LeituraClientes />
+
+      <Card className="mb-6">
+        <CardContent className="flex flex-wrap items-center gap-3 py-4 text-sm">
+          <Button variant="outline" onClick={consultarPiloto} disabled={consultando}>
+            {consultando ? 'Consultando…' : 'Consultar o produto de conferência'}
+          </Button>
+          <span className="text-muted-foreground">
+            Consulta o Omie só quando você clica; espere 1 minuto para repetir.
+          </span>
+        </CardContent>
+      </Card>
 
       {piloto && piloto.disponivel && pilotoConciliado && (
         <Card className="mb-6">
