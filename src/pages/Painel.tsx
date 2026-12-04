@@ -213,7 +213,7 @@ const Painel = () => {
       )}
 
       {!carregando && resposta?.disponivel && blocos && (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
           {/* ESTOQUE */}
           {estoque && !estoque.autorizado && (
             <Card>
