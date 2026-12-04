@@ -1,6 +1,7 @@
 /* 404 Page - Displays when a user attempts to access a non-existent route - translate to the language of the user */
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
+import { Button } from '@/components/ui/button'
 
 const NotFound = () => {
   const location = useLocation()
@@ -10,15 +11,15 @@ const NotFound = () => {
   }, [location.pathname])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="text-center">
-        <h1 className="text-3xl font-bold mb-4">Página não encontrada</h1>
-        <p className="text-xl text-gray-600 mb-4" data-subtitulo>
+        <h1 className="text-3xl font-bold mb-4 text-foreground">Página não encontrada</h1>
+        <p className="text-xl text-muted-foreground mb-6" data-subtitulo>
           Esta página não existe ou foi movida.
         </p>
-        <a href="/" className="text-info hover:text-info underline">
-          Voltar ao início
-        </a>
+        <Button asChild>
+          <Link to="/">Voltar ao início</Link>
+        </Button>
       </div>
     </div>
   )
