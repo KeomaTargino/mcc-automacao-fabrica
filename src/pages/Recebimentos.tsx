@@ -286,7 +286,7 @@ const Recebimentos = () => {
       {dados?.pode_financeiro && (
         <Card className="mb-4">
           <CardContent className="pt-6 space-y-3 text-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2">
               <Input
                 placeholder="Pedido"
                 value={parc.pedido}

@@ -17,6 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import Escolha from '@/components/Escolha'
 import Aviso from '@/components/Aviso'
 import Confirmar from '@/components/Confirmar'
+import Paginacao, { fatiar } from '@/components/Paginacao'
+import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { dataEHora, moeda } from '@/lib/pcp/formato'
 
@@ -167,10 +169,11 @@ const Linha = ({
           <input
             id={`vol-${p.pedido_id}`}
             className="border rounded px-2 py-1 text-base md:text-sm w-24 bg-background max-md:h-11"
-            inputMode="numeric"
+            inputMode="decimal"
             value={volumes}
             disabled={!pode.conferir_volumes}
-            onChange={(e) => setVolumes(e.target.value.replace(/\D/g, ''))}
+            // volumes são inteiros: vírgula ou ponto não entram ("1,5" não pode virar 15)
+            onChange={(e) => /^\d*$/.test(e.target.value) && setVolumes(e.target.value)}
           />
           {pode.conferir_volumes && (
             <Button
@@ -293,6 +296,8 @@ const PedidosPreparacao = () => {
   const [dados, setDados] = useState<RespostaPedidosPreparacao | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [busca, setBusca] = useState('')
+  const [pagina, setPagina] = useState(1)
 
   const carregar = useCallback(() => {
     obterPedidosPreparacao()
@@ -309,6 +314,10 @@ const PedidosPreparacao = () => {
   useEffect(() => {
     carregar()
   }, [carregar])
+
+  const encontrados = (dados?.pedidos ?? []).filter((p) =>
+    String(p.pedido_id).toLowerCase().includes(busca.trim().toLowerCase()),
+  )
 
   return (
     <div className="container mx-auto py-8 px-4">
@@ -359,8 +368,21 @@ const PedidosPreparacao = () => {
           {dados.aviso && (
             <p className="mb-4 text-xs text-warning">{textoSeguro(dados.aviso, '')}</p>
           )}
+          <Input
+            className="mb-3 w-full sm:w-72"
+            aria-label="Buscar pelo número do pedido"
+            placeholder="Buscar pelo número do pedido"
+            value={busca}
+            onChange={(e) => {
+              setBusca(e.target.value)
+              setPagina(1)
+            }}
+          />
+          {busca.trim() && encontrados.length === 0 && (
+            <p className="text-sm">Nenhum pedido com esse número.</p>
+          )}
           <div className="space-y-3">
-            {dados.pedidos?.map((p) => (
+            {fatiar(encontrados, pagina).map((p) => (
               <Linha
                 key={`${p.pedido_id}-${p.versao_prep}-${p.estado}`}
                 p={p}
@@ -370,6 +392,7 @@ const PedidosPreparacao = () => {
               />
             ))}
           </div>
+          <Paginacao total={encontrados.length} pagina={pagina} onPagina={setPagina} />
         </>
       )}
     </div>
