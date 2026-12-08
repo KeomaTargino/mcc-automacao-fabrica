@@ -172,14 +172,14 @@ const Linha = ({
             inputMode="decimal"
             value={volumes}
             disabled={!pode.conferir_volumes}
-            // volumes são inteiros: vírgula ou ponto não entram ("1,5" não pode virar 15)
-            onChange={(e) => /^\d*$/.test(e.target.value) && setVolumes(e.target.value)}
+            // volumes são inteiros: a vírgula fica visível e bloqueia o registro, sem virar 15
+            onChange={(e) => /^\d*[.,]?\d*$/.test(e.target.value) && setVolumes(e.target.value)}
           />
           {pode.conferir_volumes && (
             <Button
               size="sm"
               variant="outline"
-              disabled={!volumes}
+              disabled={!/^\d+$/.test(volumes)}
               onClick={() =>
                 rodar(() =>
                   contarVolumes({
@@ -192,6 +192,9 @@ const Linha = ({
             >
               Registrar volumes
             </Button>
+          )}
+          {/[.,]/.test(volumes) && (
+            <span className="text-xs text-warning">Use um número inteiro de volumes.</span>
           )}
           {p.volumes && (
             <span className="text-xs text-muted-foreground">
