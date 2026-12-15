@@ -290,11 +290,11 @@ const Conferencias = () => {
                 <CardTitle className="text-base flex items-center justify-between gap-2">
                   <span>Fila de consolidação</span>
                   {fila?.estado === 'revisavel' ? (
-                    <Badge className="bg-green-100 text-green-900 border-green-300">
+                    <Badge className="bg-success/10 text-success border-success/30">
                       Revisável
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="border-amber-300 text-amber-900">
+                    <Badge variant="outline" className="border-warning/30 text-warning">
                       Bloqueada
                     </Badge>
                   )}

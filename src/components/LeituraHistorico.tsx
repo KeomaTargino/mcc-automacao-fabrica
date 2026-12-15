@@ -51,11 +51,12 @@ const LeituraHistorico = () => {
         })) as RespostaMes
         if (r.bloqueado || r.inconclusivo) {
           setTravado(true)
+          const quando = r.proxima_tentativa
+            ? `Próxima tentativa: ${dataEHora(r.proxima_tentativa)}.`
+            : ''
           setResultado({
             nivel: r.bloqueado ? 'bloqueio' : 'atencao',
-            texto: `${hora()}: a leitura parou. Não repita agora; avise. ${
-              r.proxima_tentativa ? `Próxima tentativa: ${dataEHora(r.proxima_tentativa)}.` : ''
-            } ${textoSeguro(r.motivo ?? '', '')}`,
+            texto: `${hora()}: a leitura parou. Não repita agora; avise. ${quando} ${textoSeguro(r.motivo ?? '', '')}`,
           })
           return
         }

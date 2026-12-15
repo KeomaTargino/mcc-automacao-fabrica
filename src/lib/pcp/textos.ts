@@ -114,6 +114,8 @@ export const ROTULOS_ESTADO: Record<string, string> = {
   rascunho_criado: 'Rascunho criado',
   igual: 'Igual ao operacional',
   trocar_senha: 'Troca de senha pendente',
+  carregando: 'Aguarde',
+  erro_acesso: 'Falha de acesso',
   // demonstração
   demonstracao: 'Dados de demonstração',
 }
@@ -304,6 +306,10 @@ export const GRUPOS_SELO: Record<string, GrupoSelo> = {
     'assumido',
     'informativo',
   ]),
+  ...grupo('verde', ['aceito', 'ativa']),
+  ...grupo('amarelo', ['invalidada']),
+  ...grupo('vermelho', ['recusado', 'erro_acesso']),
+  ...grupo('neutro', ['carregando']),
   ...grupo('demonstracao', ['demonstracao']),
   ...grupo('neutro', ['fechado', 'fechada']),
 }

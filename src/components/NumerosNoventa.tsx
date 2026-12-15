@@ -140,6 +140,8 @@ const NumerosNoventa = () => {
         .includes(termo),
   )
   const l = dados?.leituras
+  const maisAntiga = l?.producao?.previsao_aberta_mais_antiga
+  const antiga = maisAntiga ? ` (a mais antiga prevista para ${dia(maisAntiga)})` : ''
 
   return (
     <Card className="mb-6">
@@ -152,7 +154,7 @@ const NumerosNoventa = () => {
           lote, margem e prazo, que o PCP precisa informar.
         </p>
         <Button variant="outline" onClick={carregar} disabled={carregando}>
-          {carregando ? 'Carregando…' : 'Atualizar os números'}
+          {carregando ? 'Atualizando…' : 'Atualizar os números'}
         </Button>
         {l?.vendas?.com_cfop && (
           <Button variant="outline" onClick={baixar} className="ml-2">
@@ -177,13 +179,11 @@ const NumerosNoventa = () => {
             <li>
               Produção:{' '}
               {l.producao
-                ? `${l.producao.concluidas} ordens concluídas no período, ${
-                    l.producao.abertas
-                  } em aberto${
-                    l.producao.previsao_aberta_mais_antiga
-                      ? ` (a mais antiga prevista para ${dia(l.producao.previsao_aberta_mais_antiga)})`
-                      : ''
-                  }, ${l.producao.nao_somadas} sem dado`
+                ? [
+                    `${l.producao.concluidas} ordens concluídas no período`,
+                    `${l.producao.abertas} em aberto${antiga}`,
+                    `${l.producao.nao_somadas} sem dado`,
+                  ].join(', ')
                 : 'ainda não lida'}
             </li>
             <li>
