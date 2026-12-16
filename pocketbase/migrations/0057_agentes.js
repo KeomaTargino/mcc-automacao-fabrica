@@ -115,20 +115,10 @@ migrate(
         'CREATE UNIQUE INDEX idx_pcp_previsoes_semana ON pcp_previsoes_semana (semana, produto, unidade)',
       ],
     )
-    // registro único de configuração: nasce DESLIGADO
-    const col = app.findCollectionByNameOrId('pcp_agentes_config')
-    let existe = false
-    try {
-      existe = app.findRecordsByFilter('pcp_agentes_config', '', '', 1, 0).length > 0
-    } catch (_) {}
-    if (!existe) {
-      const r = new Record(col)
-      r.set('agentes_ligados', false)
-      r.set('teto_hora_por_acesso', 120)
-      r.set('teto_dia_por_acesso', 600)
-      r.set('alterado_por', 'migration 0057')
-      app.save(r)
-    }
+    // Sem registro inicial de configuração: sem registro, os agentes ficam DESLIGADOS (o MCP responde
+    // 503) e a tela usa os tetos padrão (120/h e 600/dia). O primeiro admin que salvar a configuração
+    // na tela Agentes cria o registro. (O validador do Skip não aceita buscar pelo nome uma coleção
+    // criada nesta mesma migration.)
   },
   (app) => {
     for (const nome of [
