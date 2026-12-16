@@ -1,4 +1,5 @@
 // pocketbase/hooks/pcp_agentes_admin.js — SPEC-4-008 (CA-4-36, CA-4-38, CA-4-39, CA-4-41)
+// Implantação no backend: 16/12/2026.
 // Rotas de tela do conector dos agentes (sessão de pessoa) e os dois crons.
 //
 // SÓ ADMIN gerencia o MCP: perfil ativo com a área `painel` E a ação `administrar_usuarios` (mesma

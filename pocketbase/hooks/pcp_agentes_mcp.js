@@ -1,4 +1,5 @@
 // pocketbase/hooks/pcp_agentes_mcp.js — SPEC-4-008 (CA-4-36, CA-4-37, CA-4-38, CA-4-39, CA-4-41)
+// Implantação no backend: 16/12/2026.
 // POST /backend/v1/agentes/mcp — servidor MCP (JSON-RPC 2.0, resposta JSON sem streaming) dos
 // agentes do Maestro. SÓ LÊ tabelas do próprio sistema e SÓ ESCREVE auditoria, último uso e
 // propostas pendentes. Nenhuma chamada externa: as leituras do Omie e da Nuvemshop continuam sendo

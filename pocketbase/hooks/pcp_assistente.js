@@ -1,4 +1,5 @@
 // pocketbase/hooks/pcp_assistente.js — SPEC-3-015 CA-3-41/42 (RN-01 a RN-05)
+// SPEC-4-008 (16/12/2026): leituras de estoque, cobertura, vendas e previsão.
 // POST /backend/v1/pcp/assistente { pergunta }
 // Assistente de consulta SOMENTE LEITURA com a IA nativa do Skip ($ai.chat, modelo "fast"; sem provedor
 // externo). Exige a ação consultar_assistente (403 sem pistas). Ordem: (1) pedido de ação (comprar,
