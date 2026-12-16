@@ -19,6 +19,7 @@ import ComoFunciona from '@/components/ComoFunciona'
 import Confirmar from '@/components/Confirmar'
 import Selo from '@/components/Selo'
 import { mensagemDeErro } from '@/lib/pcp/textos'
+import { copiarTexto } from '@/lib/copiar'
 import {
   quando,
   resultadoChamada,
@@ -43,6 +44,44 @@ import { toast } from 'sonner'
 // A chave de acesso volta uma vez, fica só na memória desta tela e some ao sair ou ao confirmar.
 
 const SEM_ACESSO = 'Só um administrador do sistema vê esta tela.'
+
+// Endereço do MCP que vai no conector do Maestro ("Adicionar via URL", tipo HTTP, autenticação Token).
+const ENDERECO_MCP = `${String(import.meta.env.VITE_POCKETBASE_URL || '').replace(/\/+$/, '')}/backend/v1/agentes/mcp`
+
+/** Campo só de leitura que se seleciona inteiro ao tocar, com botão Copiar ao lado. */
+function CampoCopiar({
+  id,
+  rotulo,
+  valor,
+  aoCopiar,
+}: {
+  id: string
+  rotulo: string
+  valor: string
+  aoCopiar: () => void
+}) {
+  const selecionar = (e: { currentTarget: HTMLInputElement }) => e.currentTarget.select()
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id}>{rotulo}</Label>
+      <div className="flex gap-2">
+        <Input
+          id={id}
+          readOnly
+          value={valor}
+          onFocus={selecionar}
+          onClick={selecionar}
+          className="min-w-0 flex-1 font-mono text-xs"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <Button type="button" variant="outline" onClick={aoCopiar}>
+          Copiar
+        </Button>
+      </div>
+    </div>
+  )
+}
 
 const textoDoErro = (e: any): string => {
   if (e?.status === 403) return SEM_ACESSO
@@ -129,15 +168,15 @@ const Agentes = () => {
   const alternar = (escopo: string) =>
     setEscolhidos((l) => (l.includes(escopo) ? l.filter((x) => x !== escopo) : [...l, escopo]))
 
-  const copiar = async (texto: string) => {
-    try {
-      await navigator.clipboard.writeText(texto)
-      toast.success('Copiado.', { duration: 3000 })
-    } catch {
-      toast.error('Não foi possível copiar. Selecione o texto e copie à mão.', {
-        duration: 6000,
-      })
-    }
+  const copiar = async (texto: string, oQue: string) => {
+    if (await copiarTexto(texto)) toast.success(`${oQue} copiado.`, { duration: 3000 })
+    else
+      toast.error(
+        'O navegador bloqueou a cópia. Toque no campo: ele fica todo selecionado para copiar.',
+        {
+          duration: 8000,
+        },
+      )
   }
 
   if (erro) {
@@ -213,6 +252,32 @@ const Agentes = () => {
 
       {aviso && <Aviso nivel="info">{aviso}</Aviso>}
 
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="text-base">Conectar um agente no Maestro</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <CampoCopiar
+            id="endereco-mcp"
+            rotulo="Endereço do MCP (URL)"
+            valor={ENDERECO_MCP}
+            aoCopiar={() => copiar(ENDERECO_MCP, 'Endereço')}
+          />
+          <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+            <li>Crie abaixo um acesso para o agente e copie a chave (aparece uma vez só).</li>
+            <li>
+              No Maestro, abra o agente, vá em <strong>Conectores</strong> e toque em{' '}
+              <strong>Adicionar via URL</strong>.
+            </li>
+            <li>
+              Tipo <strong>HTTP</strong>, cole o endereço acima e, em autenticação, escolha{' '}
+              <strong>Token</strong> e cole a chave do agente.
+            </li>
+            <li>Os agentes só leem o sistema com “Agentes ligados”, no quadro abaixo.</li>
+          </ol>
+        </CardContent>
+      </Card>
+
       {chaveNova && (
         <Card className="mb-6 border-warning/40">
           <CardHeader>
@@ -223,11 +288,29 @@ const Agentes = () => {
               Esta chave aparece só agora. Guarde no cofre do Maestro. Não mande por WhatsApp nem
               por e-mail.
             </Aviso>
-            <p className="rounded-md border bg-muted p-3 font-mono text-xs break-all select-all">
-              {chaveNova.token}
-            </p>
+            <CampoCopiar
+              id="chave-nova"
+              rotulo="Chave de acesso (Token)"
+              valor={chaveNova.token}
+              aoCopiar={() => copiar(chaveNova.token, 'Chave')}
+            />
+            <CampoCopiar
+              id="endereco-mcp-chave"
+              rotulo="Endereço do MCP (URL)"
+              valor={ENDERECO_MCP}
+              aoCopiar={() => copiar(ENDERECO_MCP, 'Endereço')}
+            />
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => copiar(chaveNova.token)}>Copiar chave</Button>
+              <Button
+                onClick={() =>
+                  copiar(
+                    `Endereço do MCP (URL): ${ENDERECO_MCP}\nTipo: HTTP\nAutenticação: Token\nToken: ${chaveNova.token}`,
+                    'Endereço e chave',
+                  )
+                }
+              >
+                Copiar endereço e chave
+              </Button>
               <Button variant="outline" onClick={() => setChaveNova(null)}>
                 Já guardei no cofre
               </Button>

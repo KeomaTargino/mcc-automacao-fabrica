@@ -1,5 +1,6 @@
-// Utilitário de uma única execução: rasteriza a logo enviada (PNG com alfa) em
-// public/icons/icon-192.png, icon-512.png e icon-maskable-512.png.
+// Utilitário de uma única execução (versão TS do gerar-icones.mjs, mantida por
+// causa do tsconfig, não faz parte do build): rasteriza a logo enviada (PNG com
+// alfa) em public/icons/icon-192.png, icon-512.png e icon-maskable-512.png.
 // Decodifica/recodifica PNG à mão (sem dependências externas) e redimensiona
 // com amostragem de área. Rodar com: npx vite-node scripts/gerar-icones.ts
 import fs from 'node:fs'
@@ -304,6 +305,16 @@ function comporSaida(
   return { largura: tamanhoFinal, altura: tamanhoFinal, pixels: saida }
 }
 
+// Cor de fundo do maskable: o primeiro pixel opaco da logo (o marrom do círculo).
+function corDeFundo(img: Imagem): [number, number, number] {
+  for (let i = 0; i < img.largura * img.altura; i++) {
+    if (img.pixels[i * 4 + 3] > 200) {
+      return [img.pixels[i * 4], img.pixels[i * 4 + 1], img.pixels[i * 4 + 2]]
+    }
+  }
+  throw new Error('nenhum pixel opaco encontrado na logo')
+}
+
 function principal() {
   const buf = fs.readFileSync(SRC)
   const logo = decodePng(buf)
@@ -338,16 +349,6 @@ function principal() {
     }
     console.log(`${nome}: OK (${tamanho}x${tamanho})`)
   }
-}
-
-// Cor de fundo do maskable: o primeiro pixel opaco da logo (o marrom do círculo).
-function corDeFundo(img: Imagem): [number, number, number] {
-  for (let i = 0; i < img.largura * img.altura; i++) {
-    if (img.pixels[i * 4 + 3] > 200) {
-      return [img.pixels[i * 4], img.pixels[i * 4 + 1], img.pixels[i * 4 + 2]]
-    }
-  }
-  throw new Error('nenhum pixel opaco encontrado na logo')
 }
 
 principal()
