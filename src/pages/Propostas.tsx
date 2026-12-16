@@ -319,8 +319,8 @@ const Propostas = () => {
       </p>
       <ComoFunciona>
         <p>
-          Os agentes leem o sistema e sugerem. Nada acontece sem uma pessoa: aceitar cria um rascunho
-          na tela de costume, e publicar, aprovar ou tratar continua sendo seu.
+          Os agentes leem o sistema e sugerem. Nada acontece sem uma pessoa: aceitar cria um
+          rascunho na tela de costume, e publicar, aprovar ou tratar continua sendo seu.
         </p>
         <p>Recusar pede o motivo, para o agente aprender. Proposta sem decisão expira em 7 dias.</p>
         <p>Cada pessoa só decide o tipo de proposta da área dela.</p>
@@ -373,7 +373,9 @@ const Propostas = () => {
                           Decidido por {p.decidido_por_nome} em {quando(p.decidido_em)}.
                         </p>
                       )}
-                      {p.motivo_decisao && <p className="break-words">Motivo: {p.motivo_decisao}</p>}
+                      {p.motivo_decisao && (
+                        <p className="break-words">Motivo: {p.motivo_decisao}</p>
+                      )}
                       {p.estado === 'aceita' && destino && (
                         <p>
                           Rascunho em{' '}

@@ -47,7 +47,12 @@ routerAdd(
       'ler:estoque': ['estoque_posicao', 'cobertura_estoque', 'cadastro_faltante'],
       'ler:vendas': ['vendas_semanais', 'previsao_referencia', 'erro_previsao'],
       'ler:pcp': ['parametros_estado', 'sugestoes_estado', 'programacao_atual', 'producao_estado'],
-      'ler:compras': ['compras_abertas', 'entregas_compra', 'historico_precos', 'necessidade_insumos'],
+      'ler:compras': [
+        'compras_abertas',
+        'entregas_compra',
+        'historico_precos',
+        'necessidade_insumos',
+      ],
       'ler:recebimento': ['recebimentos_pendentes'],
       'ler:pedidos': ['pedidos_fila', 'pedidos_parados', 'intencao_loja_online'],
       'ler:alertas': ['alertas_abertos', 'alertas_historico'],
@@ -154,7 +159,8 @@ routerAdd(
     const motivos = []
     if (nome.length < 3 || nome.length > 60) motivos.push('nome com 3 a 60 caracteres')
     const escopos = []
-    if (!Array.isArray(body.escopos) || body.escopos.length === 0) motivos.push('escolha ao menos um escopo')
+    if (!Array.isArray(body.escopos) || body.escopos.length === 0)
+      motivos.push('escolha ao menos um escopo')
     else
       for (const s of body.escopos) {
         if (VALIDOS.indexOf(String(s)) === -1) motivos.push('escopo desconhecido: ' + String(s))
@@ -252,7 +258,8 @@ routerAdd(
       return e.forbiddenError('sem_permissao')
     const body = e.requestInfo().body || {}
     const motivos = []
-    if (typeof body.agentes_ligados !== 'boolean') motivos.push('agentes_ligados precisa ser verdadeiro ou falso')
+    if (typeof body.agentes_ligados !== 'boolean')
+      motivos.push('agentes_ligados precisa ser verdadeiro ou falso')
     const teto = (v, nome) => {
       if (v === undefined || v === null) return null
       const n = Number(v)
@@ -313,24 +320,29 @@ routerAdd(
     if (!isFinite(limite) || limite < 1) limite = 50
     if (limite > 200) limite = 200
     const nomes = {}
-    for (const a of $app.findRecordsByFilter('pcp_agentes_acessos', '', '', 200, 0)) nomes[a.id] = a.getString('nome')
-    const itens = $app.findRecordsByFilter('pcp_agentes_chamadas', '', '-created', limite, 0).map((c) => {
-      let filtros = {}
-      try {
-        filtros = JSON.parse(c.getString('filtros') || '{}') || {}
-      } catch (_) {}
-      return {
-        acesso: nomes[c.getString('acesso')] || '(acesso apagado)',
-        acesso_nome: nomes[c.getString('acesso')] || (c.getString('acesso') === 'cron' ? 'registro automático' : '(acesso apagado)'),
-        ferramenta: c.getString('ferramenta'),
-        resultado: c.getString('resultado'),
-        linhas: Number(c.get('linhas') || 0),
-        ms: Number(c.get('ms') || 0),
-        filtros: filtros,
-        em: c.getString('created'),
-        created: c.getString('created'),
-      }
-    })
+    for (const a of $app.findRecordsByFilter('pcp_agentes_acessos', '', '', 200, 0))
+      nomes[a.id] = a.getString('nome')
+    const itens = $app
+      .findRecordsByFilter('pcp_agentes_chamadas', '', '-created', limite, 0)
+      .map((c) => {
+        let filtros = {}
+        try {
+          filtros = JSON.parse(c.getString('filtros') || '{}') || {}
+        } catch (_) {}
+        return {
+          acesso: nomes[c.getString('acesso')] || '(acesso apagado)',
+          acesso_nome:
+            nomes[c.getString('acesso')] ||
+            (c.getString('acesso') === 'cron' ? 'registro automático' : '(acesso apagado)'),
+          ferramenta: c.getString('ferramenta'),
+          resultado: c.getString('resultado'),
+          linhas: Number(c.get('linhas') || 0),
+          ms: Number(c.get('ms') || 0),
+          filtros: filtros,
+          em: c.getString('created'),
+          created: c.getString('created'),
+        }
+      })
     return e.json(200, { itens: itens })
   },
   $apis.requireAuth(),
@@ -455,7 +467,9 @@ routerAdd(
       return e.json(409, { erro: 'ja_decidida', estado: prop.getString('estado') })
     const body = e.requestInfo().body || {}
     const decisao = String(body.decisao || '')
-    const motivo = String(body.motivo || '').trim().slice(0, 1000)
+    const motivo = String(body.motivo || '')
+      .trim()
+      .slice(0, 1000)
     if (decisao !== 'aceitar' && decisao !== 'recusar')
       return e.json(422, { erro: 'dados_invalidos', motivos: ['decisao: aceitar ou recusar'] })
     if (decisao === 'recusar' && !motivo)
@@ -484,7 +498,9 @@ routerAdd(
           )
           const lote = f.getString('lote_ativo')
           if (lote) {
-            for (const r of $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', 'id', 10000, 0, { l: lote })) {
+            for (const r of $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', 'id', 10000, 0, {
+              l: lote,
+            })) {
               try {
                 const c = JSON.parse(r.getString('conteudo') || '{}') || {}
                 if (norm(c.codigo) === item) {
@@ -509,13 +525,16 @@ routerAdd(
           if (!excecao)
             return e.json(422, {
               erro: 'cadastrar_no_omie',
-              motivo: 'item fora do catálogo: cadastrar no Omie antes de comprar (a proposta segue pendente)',
+              motivo:
+                'item fora do catálogo: cadastrar no Omie antes de comprar (a proposta segue pendente)',
             })
           unidade = ''
         }
         let jaExiste = null
         try {
-          jaExiste = $app.findFirstRecordByFilter('pcp_requisicao_origens', 'origem = {:o}', { o: origem })
+          jaExiste = $app.findFirstRecordByFilter('pcp_requisicao_origens', 'origem = {:o}', {
+            o: origem,
+          })
         } catch (_) {}
         if (jaExiste) rascunho = jaExiste.getString('requisicao')
         else {
@@ -556,17 +575,22 @@ routerAdd(
               rascunho = r.id
             })
           } catch (_) {
-            return e.json(409, { erro: 'conflito', motivo: 'outra decisão chegou ao mesmo tempo; recarregue' })
+            return e.json(409, {
+              erro: 'conflito',
+              motivo: 'outra decisão chegou ao mesmo tempo; recarregue',
+            })
           }
         }
-        orientacao = 'requisição criada em rascunho; enviar para cotação e aprovação segue em Compras > Requisições'
+        orientacao =
+          'requisição criada em rascunho; enviar para cotação e aprovação segue em Compras > Requisições'
       } else if (tipo === 'programacao') {
         orientacao =
           'o servidor não guarda rascunho de programação: monte a semana na tela Planejamento a partir desta proposta e publique por lá'
       } else if (tipo === 'mensagem_fornecedor') {
         orientacao = 'o sistema não envia mensagens: copie o texto da proposta'
       } else if (tipo === 'tratamento_alerta') {
-        orientacao = 'o alerta não muda por aqui: registre a ação na tela Alertas, usando o texto da proposta'
+        orientacao =
+          'o alerta não muda por aqui: registre a ação na tela Alertas, usando o texto da proposta'
       } else if (tipo === 'veredito_loop') {
         orientacao = 'o veredito continua sendo registrado na tela do loop'
       }
@@ -622,17 +646,21 @@ cronAdd('pcp_agentes_previsao_semana', '0 9 * * 1', () => {
       {},
     )
   } catch (_) {}
-  if (!fonte || !fonte.getString('lote_ativo')) return registrarFalha('vendas dos 90 dias sem lote ativo')
+  if (!fonte || !fonte.getString('lote_ativo'))
+    return registrarFalha('vendas dos 90 dias sem lote ativo')
   const sucesso = fonte.getString('ultimo_sucesso')
   const idade = sucesso ? Date.now() - new Date(sucesso.replace(' ', 'T')).getTime() : Infinity
-  if (!(idade <= 8 * 86400000)) return registrarFalha('lote dos 90 dias mais velho que 8 dias: nada gravado')
+  if (!(idade <= 8 * 86400000))
+    return registrarFalha('lote dos 90 dias mais velho que 8 dias: nada gravado')
   const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)
   const semana = semanaIso(hoje)
   const lote = fonte.getString('lote_ativo')
   const vend = {}
   let pag = 0
   while (pag < 5) {
-    const regs = $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', 'id', 2000, pag * 2000, { l: lote })
+    const regs = $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', 'id', 2000, pag * 2000, {
+      l: lote,
+    })
     for (const r of regs) {
       let p = {}
       try {

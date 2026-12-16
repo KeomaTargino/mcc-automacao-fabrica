@@ -180,7 +180,11 @@ export const ROTULO_META: Record<string, string> = {
 }
 
 export const rotuloMeta = (codigo: unknown): string =>
-  ROTULO_META[String(codigo ?? '').trim().toUpperCase()] ?? 'Outra meta'
+  ROTULO_META[
+    String(codigo ?? '')
+      .trim()
+      .toUpperCase()
+  ] ?? 'Outra meta'
 
 /** Onde abrir o rascunho de uma proposta aceita; a meta das perguntas tem tela própria. */
 export function destinoRascunho(

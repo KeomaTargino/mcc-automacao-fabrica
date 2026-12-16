@@ -202,12 +202,12 @@ const Agentes = () => {
           deixa o agente propor; quem decide é sempre uma pessoa, na tela de Propostas.
         </p>
         <p>
-          Nenhum agente grava no Omie, aprova compra, publica programação ou mexe em conta. Revogar um
-          acesso corta a leitura na hora. Desligar os agentes corta todos de uma vez.
+          Nenhum agente grava no Omie, aprova compra, publica programação ou mexe em conta. Revogar
+          um acesso corta a leitura na hora. Desligar os agentes corta todos de uma vez.
         </p>
         <p>
-          A chave de acesso aparece uma vez só, na criação. Guarde no cofre do Maestro. Se ela vazar,
-          revogue e crie outra.
+          A chave de acesso aparece uma vez só, na criação. Guarde no cofre do Maestro. Se ela
+          vazar, revogue e crie outra.
         </p>
       </ComoFunciona>
 
@@ -220,8 +220,8 @@ const Agentes = () => {
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <Aviso nivel="atencao">
-              Esta chave aparece só agora. Guarde no cofre do Maestro. Não mande por WhatsApp nem por
-              e-mail.
+              Esta chave aparece só agora. Guarde no cofre do Maestro. Não mande por WhatsApp nem
+              por e-mail.
             </Aviso>
             <p className="rounded-md border bg-muted p-3 font-mono text-xs break-all select-all">
               {chaveNova.token}
@@ -373,9 +373,7 @@ const Agentes = () => {
       </Card>
 
       <h2 className="text-xl font-semibold mb-2">Acessos</h2>
-      {acessos.length === 0 && (
-        <p className="text-sm mb-8">Nenhum agente tem acesso ainda.</p>
-      )}
+      {acessos.length === 0 && <p className="text-sm mb-8">Nenhum agente tem acesso ainda.</p>}
       {acessos.length > 0 && (
         <div className="mb-8 grid grid-cols-1 gap-3 lg:grid-cols-2">
           {acessos.map((a) => (
