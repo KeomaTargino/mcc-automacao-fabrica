@@ -199,6 +199,8 @@ export const ROTAS_FORA_DO_MENU: { rota: string; origem: string; rotulo: string 
   { rota: '/parametros/alertas', origem: '/alertas', rotulo: 'Parâmetros dos alertas' },
   { rota: '/assistente/loop', origem: '/assistente', rotulo: 'Ciclo de perguntas do assistente' },
   { rota: '/trocar-senha', origem: 'menu da pessoa', rotulo: 'Trocar senha' },
+  { rota: '/agentes', origem: 'menu da pessoa', rotulo: 'Agentes' },
+  { rota: '/propostas', origem: 'menu da pessoa', rotulo: 'Propostas dos agentes' },
 ]
 
 export const MENSAGEM_SEM_ACESSO = 'Seu acesso ainda não foi liberado. Fale com o gestor.'

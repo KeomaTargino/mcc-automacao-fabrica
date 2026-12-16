@@ -110,6 +110,10 @@ export const ROTULOS_ESTADO: Record<string, string> = {
   ativa: 'Ativa',
   invalidada: 'Invalidada',
   ligado: 'Ligado',
+  desligado: 'Desligado',
+  aceita: 'Aceita',
+  expirada: 'Expirada',
+  revogado: 'Revogado',
   calculada: 'Calculada',
   rascunho_criado: 'Rascunho criado',
   igual: 'Igual ao operacional',
@@ -245,6 +249,7 @@ export const GRUPOS_SELO: Record<string, GrupoSelo> = {
     'iniciada',
     'rascunho_criado',
     'apto',
+    'aceita',
   ]),
   ...grupo('amarelo', [
     'pendente',
@@ -285,6 +290,7 @@ export const GRUPOS_SELO: Record<string, GrupoSelo> = {
     'critico',
     'critica',
     'inativo',
+    'revogado',
   ]),
   ...grupo('azul', [
     'liberado',
@@ -311,7 +317,7 @@ export const GRUPOS_SELO: Record<string, GrupoSelo> = {
   ...grupo('vermelho', ['recusado', 'erro_acesso']),
   ...grupo('neutro', ['carregando']),
   ...grupo('demonstracao', ['demonstracao']),
-  ...grupo('neutro', ['fechado', 'fechada']),
+  ...grupo('neutro', ['fechado', 'fechada', 'expirada', 'desligado']),
 }
 
 export const grupoDoEstado = (estado: unknown): GrupoSelo =>

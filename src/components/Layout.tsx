@@ -35,6 +35,7 @@ import { useAuth } from '@/hooks/use-auth'
 import Marca from '@/components/Marca'
 import { obterPerfil, type RespostaPerfil } from '@/services/pcp-access'
 import { obterContadorAlertas } from '@/services/pcp-alertas'
+import { decideAlgumaProposta, ehAdministrador } from '@/lib/pcp/agentes-telas'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -198,11 +199,13 @@ export default function Layout() {
   const { user, isAuthenticated, signOut } = useAuth()
   const { pathname } = useLocation()
   const [areas, setAreas] = useState<string[] | null>(null)
+  const [acoes, setAcoes] = useState<string[]>([])
   const [alertasAbertos, setAlertasAbertos] = useState<number | null>(null)
 
   useEffect(() => {
     if (!isAuthenticated) {
       setAreas(null)
+      setAcoes([])
       return
     }
     let vivo = true
@@ -211,6 +214,7 @@ export default function Layout() {
         if (!vivo) return
         const minhas = r.perfil ? r.perfil.areas : []
         setAreas(minhas)
+        setAcoes(r.perfil?.acoes ?? [])
         if (temPainel(minhas))
           obterContadorAlertas()
             .then((c) => {
@@ -221,7 +225,10 @@ export default function Layout() {
             })
       })
       .catch(() => {
-        if (vivo) setAreas([])
+        if (vivo) {
+          setAreas([])
+          setAcoes([])
+        }
       })
     return () => {
       vivo = false
@@ -268,6 +275,16 @@ export default function Layout() {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel className="max-w-[16rem] truncate">{nome}</DropdownMenuLabel>
               <DropdownMenuSeparator />
+              {decideAlgumaProposta(acoes) && (
+                <DropdownMenuItem asChild>
+                  <Link to="/propostas">Propostas dos agentes</Link>
+                </DropdownMenuItem>
+              )}
+              {ehAdministrador(areas, acoes) && (
+                <DropdownMenuItem asChild>
+                  <Link to="/agentes">Agentes</Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem asChild>
                 <Link to="/trocar-senha">Trocar senha</Link>
               </DropdownMenuItem>

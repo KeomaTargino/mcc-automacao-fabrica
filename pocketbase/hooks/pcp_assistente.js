@@ -106,6 +106,12 @@ routerAdd(
       consultar_compras: ['compras'],
       consultar_pedidos: ['faturamento'],
       consultar_producao: ['planejamento', 'apontar_producao'],
+      // SPEC-4-008 (CA-4-40): leituras de estoque, cobertura, vendas e previsão. A gestão tem
+      // planejamento, compras e faturamento, então já entra por estas áreas.
+      consultar_estoque: ['planejamento', 'compras'],
+      consultar_cobertura: ['planejamento', 'compras'],
+      consultar_vendas: ['planejamento', 'compras'],
+      consultar_previsao: ['planejamento', 'compras'],
     }
     const permitidas = Object.keys(AREAS_FERR).filter((f) =>
       AREAS_FERR[f].some((a) => areas.indexOf(a) !== -1),
@@ -127,7 +133,161 @@ routerAdd(
       areas.indexOf('compras') !== -1 &&
       areas.indexOf('faturamento') !== -1
 
+    // SPEC-4-008 (CA-4-40): lotes ativos lidos do Omie, mesmas regras de pcp_numeros90.js e do
+    // conector dos agentes (pcp_agentes_mcp.js). Ausente é null; remessa (CFOP x.949) fica fora.
+    const lote = (recurso) => {
+      let f = null
+      try {
+        f = $app.findFirstRecordByFilter(
+          'pcp_fontes',
+          "fonte = 'omie' && recurso = {:r} && aplicativo_ref = 'app1'",
+          { r: recurso },
+        )
+      } catch (_) {}
+      if (!f || !f.getString('lote_ativo')) return null
+      const itens = []
+      for (const r of $app.findRecordsByFilter('pcp_dados', 'lote = {:l}', 'id', 10000, 0, {
+        l: f.getString('lote_ativo'),
+      })) {
+        try {
+          itens.push(JSON.parse(r.getString('conteudo') || '{}') || {})
+        } catch (_) {}
+      }
+      return { lido_em: f.getString('ultimo_sucesso') || null, itens: itens }
+    }
+    const vendidos90 = () => {
+      const v = lote('vendas_90d')
+      if (!v) return null
+      const por = {}
+      for (const p of v.itens) {
+        const info = p.infoCadastro || {}
+        const sim = (k) => String(info[k] || '').toUpperCase() === 'S'
+        const fora = sim('cancelado') || sim('denegado') || sim('devolvido')
+        if (fora || sim('devolvido_parcial') || !(sim('faturado') || sim('autorizado'))) continue
+        for (const d of p.det || []) {
+          const pr = d.produto || {}
+          const q = Number(pr.quantidade)
+          if (!pr.codigo_produto || !isFinite(q) || q < 0) continue
+          if (/^[1-7]\.?949$/.test(String(pr.cfop || '').trim())) continue
+          const u = String(pr.unidade || '').toUpperCase() || '?'
+          const x = por[pr.codigo_produto] || (por[pr.codigo_produto] = {})
+          x[u] = (x[u] || 0) + q
+        }
+      }
+      return { lido_em: v.lido_em, por: por }
+    }
+    const nomes = () => {
+      const c = lote('produtos')
+      const m = {}
+      if (c) for (const p of c.itens) if (p.produto_id) m[String(p.produto_id)] = p
+      return m
+    }
+    const r3 = (n) => Math.round(n * 1000) / 1000
+
     const executar = (nome) => {
+      if (nome === 'consultar_estoque') {
+        const est = lote('estoque')
+        if (!est)
+          return {
+            ferramenta: nome, acesso: true, semDados: true, falta: 'estoque sem leitura guardada',
+            fonte: 'estoque lido do Omie', periodo: 'posição atual', atualizadoEm: null,
+            limites: ['posição do último lote lido'], dados: null,
+          }
+        let ausente = 0
+        const negativos = []
+        for (const it of est.itens) {
+          if (it.saldo === null || it.saldo === undefined) ausente++
+          else if (Number(it.saldo) < 0 && negativos.length < 15)
+            negativos.push({ codigo: it.codigo, descricao: it.descricao, saldo: it.saldo, unidade: it.unidade })
+        }
+        return {
+          ferramenta: nome, acesso: true, semDados: est.itens.length === 0, falta: 'estoque vazio na leitura',
+          fonte: 'estoque lido do Omie', periodo: 'posição atual do último lote', atualizadoEm: est.lido_em,
+          limites: ['saldo ausente é desconhecido, não zero', 'unidades diferentes nunca se somam'],
+          dados: { linhas: est.itens.length, saldo_ausente: ausente, saldos_negativos: negativos },
+        }
+      }
+      if (nome === 'consultar_cobertura' || nome === 'consultar_vendas' || nome === 'consultar_previsao') {
+        const v = vendidos90()
+        if (!v)
+          return {
+            ferramenta: nome, acesso: true, semDados: true, falta: 'vendas dos 90 dias sem leitura guardada',
+            fonte: 'vendas dos 90 dias lidas do Omie', periodo: 'últimos 90 dias', atualizadoEm: null,
+            limites: [], dados: null,
+          }
+        const cad = nomes()
+        if (nome === 'consultar_vendas' || nome === 'consultar_previsao') {
+          const lista = []
+          for (const pid of Object.keys(v.por))
+            for (const u of Object.keys(v.por[pid])) {
+              const q = v.por[pid][u]
+              const c = cad[pid] || {}
+              lista.push(
+                nome === 'consultar_vendas'
+                  ? { codigo: c.codigo || pid, descricao: c.descricao || null, unidade: u, vendido_90d: r3(q) }
+                  : { codigo: c.codigo || pid, descricao: c.descricao || null, unidade: u, media_diaria: r3(q / 90), projecao_7d: r3((q / 90) * 7) },
+              )
+            }
+          lista.sort((a, b) => (nome === 'consultar_vendas' ? b.vendido_90d - a.vendido_90d : b.projecao_7d - a.projecao_7d))
+          return {
+            ferramenta: nome, acesso: true, semDados: lista.length === 0, falta: 'nenhuma venda confirmada nos 90 dias',
+            fonte: nome === 'consultar_vendas' ? 'vendas dos 90 dias lidas do Omie' : 'previsão de referência (vendas dos 90 dias)',
+            periodo: 'últimos 90 dias', atualizadoEm: v.lido_em,
+            limites:
+              nome === 'consultar_vendas'
+                ? ['só pedidos faturados ou autorizados', 'remessa (CFOP x.949) fora']
+                : ['referência; não é programação', 'margem não aprovada', 'pedidos firmes não considerados'],
+            dados: { maiores: lista.slice(0, 15), produtos: lista.length },
+          }
+        }
+        const est = lote('estoque')
+        if (!est)
+          return {
+            ferramenta: nome, acesso: true, semDados: true, falta: 'estoque sem leitura guardada',
+            fonte: 'estoque e vendas lidos do Omie', periodo: 'últimos 90 dias', atualizadoEm: null,
+            limites: [], dados: null,
+          }
+        let horizonte = null
+        try {
+          const pr = $app.findRecordsByFilter('pcp_parametros', '', '-versao', 1, 0)
+          if (pr.length > 0) {
+            const pp = JSON.parse(pr[0].getString('parametros') || '{}') || {}
+            if (typeof pp.horizonte_dias === 'number' && pp.horizonte_dias > 0) horizonte = pp.horizonte_dias
+          }
+        } catch (_) {}
+        const saldo = {}
+        for (const it of est.itens) {
+          const k = String(it.produto_id || '') + '|' + String(it.unidade || '').toUpperCase()
+          const x = saldo[k] || (saldo[k] = { s: 0, ausente: false, codigo: it.codigo, descricao: it.descricao })
+          if (it.saldo === null || it.saldo === undefined) x.ausente = true
+          else x.s += Number(it.saldo)
+        }
+        const lista = []
+        for (const k of Object.keys(saldo)) {
+          const pid = k.split('|')[0]
+          const u = k.split('|')[1]
+          const x = saldo[k]
+          if (!v.por[pid] || v.por[pid][u] === undefined || x.ausente) continue
+          const media = v.por[pid][u] / 90
+          if (!(media > 0)) continue
+          const dias = Math.round((x.s / media) * 10) / 10
+          lista.push({
+            codigo: x.codigo, descricao: x.descricao, unidade: u, saldo: r3(x.s), dias: dias,
+            situacao: horizonte === null ? 'sem_parametro' : dias < horizonte ? 'ruptura_prevista' : 'ok',
+          })
+        }
+        lista.sort((a, b) => a.dias - b.dias)
+        return {
+          ferramenta: nome, acesso: true, semDados: lista.length === 0, falta: 'sem produto com saldo e venda na mesma unidade',
+          fonte: 'cobertura de estoque (estoque e vendas dos 90 dias lidos do Omie)', periodo: 'últimos 90 dias',
+          atualizadoEm: est.lido_em,
+          limites: [
+            'dias = saldo ÷ média diária de venda dos 90 dias',
+            horizonte === null ? 'sem horizonte aprovado: sem classificação' : 'classificação pelo horizonte de produção aprovado',
+          ],
+          dados: { menores: lista.slice(0, 15), produtos: lista.length },
+        }
+      }
       if (nome === 'consultar_alertas') {
         const cont = {}
         let atual = null
@@ -244,6 +404,11 @@ routerAdd(
         'Situação da preparação de pedidos para faturar: totais por estado e pedidos manuais.',
       consultar_producao:
         'Produção do período (planejado, produzido, conferido). Pode não haver fonte.',
+      consultar_estoque: 'Posição de estoque lida do Omie: linhas, saldos ausentes e saldos negativos.',
+      consultar_cobertura:
+        'Dias de cobertura dos produtos vendidos (saldo ÷ média diária dos 90 dias), do menor ao maior.',
+      consultar_vendas: 'Produtos mais vendidos nos 90 dias (só faturados ou autorizados, sem remessa).',
+      consultar_previsao: 'Previsão de referência para 7 dias pela média dos 90 dias (não é programação).',
     }
     const tools = permitidas.map((f) => ({
       type: 'function',

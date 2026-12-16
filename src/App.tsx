@@ -34,6 +34,8 @@ import LoopPerguntas from './pages/LoopPerguntas'
 import ParametrosAlerta from './pages/ParametrosAlerta'
 import Parametros from './pages/Parametros'
 import Usuarios from './pages/Usuarios'
+import Agentes from './pages/Agentes'
+import Propostas from './pages/Propostas'
 import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
 import ProtectedArea from './components/ProtectedArea'
@@ -274,6 +276,22 @@ const App = () => (
               element={
                 <ProtectedArea area="painel">
                   <Usuarios />
+                </ProtectedArea>
+              }
+            />
+            <Route
+              path="/agentes"
+              element={
+                <ProtectedArea area="painel">
+                  <Agentes />
+                </ProtectedArea>
+              }
+            />
+            <Route
+              path="/propostas"
+              element={
+                <ProtectedArea area="*">
+                  <Propostas />
                 </ProtectedArea>
               }
             />
