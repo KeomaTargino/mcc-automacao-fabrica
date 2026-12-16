@@ -178,7 +178,7 @@ const Parametros = () => {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 [&>*]:min-w-0">
             <label className="space-y-1">
               <span className="text-muted-foreground">Capacidade padrão/dia</span>
               <Input
@@ -217,7 +217,7 @@ const Parametros = () => {
           <div className="space-y-2">
             <p className="font-medium">Recursos (unidade obrigatória — nunca presumida)</p>
             {recursos.map((r, i) => (
-              <div key={i} className="grid grid-cols-3 gap-2">
+              <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-3 [&>*]:min-w-0">
                 <Input
                   value={r.nome}
                   onChange={(e) => {

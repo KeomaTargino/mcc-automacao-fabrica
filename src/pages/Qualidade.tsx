@@ -147,7 +147,7 @@ const Qualidade = () => {
         cadastro. Com o cadastro completo, esta visão mostra os dados oficiais.
       </Aviso>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         {produtos.map((p) => (
           <Card key={p.produto_id}>
             <CardHeader>

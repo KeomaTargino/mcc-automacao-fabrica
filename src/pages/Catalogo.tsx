@@ -101,7 +101,7 @@ const Catalogo = () => {
 
   return (
     <div className="container mx-auto py-8 px-4">
-      <h1 className="text-3xl font-bold mb-2">Catálogo</h1>
+      <h1 className="text-2xl font-bold mb-2 sm:text-3xl">Catálogo</h1>
       <p className="text-sm text-muted-foreground mb-3" data-subtitulo>
         Produtos lidos do Omie, com unidade, família e saldo por local.
       </p>
@@ -229,8 +229,9 @@ const Catalogo = () => {
           <CardTitle className="text-base">Buscar produtos (fonte: Omie)</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <Input
+              className="min-w-0 sm:flex-1"
               placeholder="Código ou descrição…"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
