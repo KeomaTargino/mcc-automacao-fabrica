@@ -42,6 +42,7 @@ import ProtectedArea from './components/ProtectedArea'
 
 import { AuthProvider } from './hooks/use-auth'
 import IndicadorOffline from './components/IndicadorOffline'
+import ConviteInstalar from './components/ConviteInstalar'
 
 // ONLY IMPORT AND RENDER WORKING PAGES, NEVER ADD PLACEHOLDER COMPONENTS OR PAGES IN THIS FILE
 // AVOID REMOVING ANY CONTEXT PROVIDERS FROM THIS FILE (e.g. TooltipProvider, Toaster, Sonner)
@@ -53,6 +54,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <IndicadorOffline />
+        <ConviteInstalar />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/trocar-senha" element={<TrocarSenha />} />

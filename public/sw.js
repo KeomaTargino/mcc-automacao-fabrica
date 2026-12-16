@@ -8,8 +8,9 @@ const ARQUIVOS_SHELL = [
   '/offline.html',
   '/manifest.webmanifest',
   '/favicon.svg',
-  '/icons/icon-192.svg',
-  '/icons/icon-512.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
 ]
 
 self.addEventListener('install', (event) => {
